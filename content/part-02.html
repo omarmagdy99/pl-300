@@ -1,40 +1,64 @@
-<div class="crumb">Section 1 · Part 2 of 6</div>
-    <h1>Power Query Editor &amp; data profiling</h1>
-    <p class="lead">Find out what is wrong with your data <i>before</i> you fix it.</p>
+<div class="crumb">Section 1 · Part 2 of 6 · Get or connect to data</div>
+    <h1>Storage modes &amp; parameters</h1>
+    <p class="lead">Official skills: <i>choose between DirectLake, DirectQuery, and Import</i>, and <i>create and modify parameters</i>.</p>
 
-    <h2>1. The editor layout</h2>
+    <h2>1. Table storage modes</h2>
+    <p>Storage mode is a property of each <b>table</b>. It controls whether Power BI keeps the data in memory or reads it from the source when a visual loads.</p>
+    <div class="tblw"><table class="tbl">
+      <tr><th>Mode</th><th>What it does</th><th>Note</th></tr>
+      <tr><td><b>Import</b></td><td>A <b>snapshot</b> of the data is stored in the model, so visuals load quickly.</td><td>Refresh the semantic model or table to get new data.</td></tr>
+      <tr><td><b>DirectQuery</b></td><td>Data is <b>queried from the source</b> when visuals load and is <b>not stored</b> in the model. The DAX query is translated into the source’s native query language (for example SQL).</td><td>Only for sources that support it; transformations must be translatable.</td></tr>
+      <tr><td><b>Direct Lake</b> (Microsoft Fabric)</td><td>Data is scanned from <b>Delta tables in OneLake</b> and loaded into memory on demand, with Import-like speed.</td><td>Needs a Fabric capacity. Two options: <i>Direct Lake on OneLake</i> and <i>Direct Lake on SQL</i> (which can fall back to DirectQuery, for example for a SQL view).</td></tr>
+      <tr><td><b>Dual</b></td><td>The table can act as <b>Import or DirectQuery</b>, whichever suits the query. Used for dimension tables related to DirectQuery fact tables, to avoid <i>limited relationships</i>.</td><td>Has the same functional constraints as DirectQuery tables.</td></tr>
+      <tr><td><b>Hybrid</b></td><td>An Import table whose latest partition is DirectQuery (incremental refresh scenarios).</td><td>Latest data between Import refreshes.</td></tr>
+    </table></div>
     <ul>
-      <li><b>Queries pane</b> (left) — all queries and groups.</li>
-      <li><b>Data preview</b> (center) — a sample of the data.</li>
-      <li><b>Query Settings</b> (right) — Name, Properties, and <b>Applied Steps</b>. Every step is stored as M code.</li>
-      <li><b>Formula bar</b> — M for the selected step. <b>Advanced Editor</b> shows the whole query.</li>
-      <li><b>View → Query Dependencies</b> shows how queries feed each other.</li>
+      <li>A model with tables in more than one storage mode is a <b>composite model</b>. A live connection to a shared semantic model is a <i>thin report</i>.</li>
+      <li>To see a table’s mode: <b>Model view → select the table → Properties → Advanced → Storage mode</b>. A DirectQuery table can be changed to Import or Dual, but <b>cannot be set back to DirectQuery</b>.</li>
     </ul>
 
-    <h2>2. The three profiling tools (View tab → Data Preview)</h2>
+    <h2>2. Choosing a mode</h2>
     <div class="tblw"><table class="tbl">
-      <tr><th>Tool</th><th>What it shows</th></tr>
-      <tr><td><b>Column quality</b></td><td>% of <span style="color:var(--green)">Valid</span>, <span style="color:var(--red)">Error</span> and Empty values per column</td></tr>
-      <tr><td><b>Column distribution</b></td><td>Frequency bar chart + count of <b>distinct</b> and <b>unique</b> values per column</td></tr>
-      <tr><td><b>Column profile</b></td><td>Detailed statistics (count, min, max, average, std. dev. …) and value distribution for the <i>selected</i> column</td></tr>
+      <tr><th>If you need…</th><th>Consider first</th></tr>
+      <tr><td>Maximum interactivity and full transformation flexibility (the default choice)</td><td><b>Import</b></td></tr>
+      <tr><td>Near real-time data on recent facts plus history</td><td><b>Hybrid</b> table (incremental refresh with a DirectQuery partition)</td></tr>
+      <tr><td>Large lakehouse or warehouse scale in Fabric without a data copy</td><td><b>Direct Lake</b></td></tr>
+      <tr><td>Data too large or too fast-changing to import; data must stay in the source</td><td><b>DirectQuery</b></td></tr>
+      <tr><td>A central, governed model that already exists</td><td><b>Live connection</b> to the semantic model</td></tr>
     </table></div>
 
-    <h2>3. Distinct vs unique</h2>
-    <table class="tbl">
-      <tr><th></th><th>Meaning</th><th>Values 1,1,2,3</th></tr>
-      <tr><td><b>Distinct</b></td><td>Number of different values (each counted once)</td><td>3</td></tr>
-      <tr><td><b>Unique</b></td><td>Number of values that appear <i>exactly once</i></td><td>2</td></tr>
-    </table>
-    <p>A column is a good <b>key for the “one” side of a relationship</b> when distinct = unique = row count and there are no empty or error values.</p>
+    <h3>Import vs DirectQuery vs Direct Lake</h3>
+    <ul>
+      <li><b>Import and Direct Lake</b> queries are processed by the in-memory <b>VertiPaq</b> engine; <b>DirectQuery</b> sends queries to the source, so it is usually slower.</li>
+      <li>A <b>Direct Lake refresh</b> (“framing”) copies only <b>metadata</b> and takes seconds; an <b>Import refresh</b> copies the data and can take long.</li>
+      <li>DirectQuery <b>limits</b>: a query (or intermediate result) that returns more than <b>1,000,000 rows</b> fails; the service enforces a <b>4-minute</b> query timeout; dashboard tiles refresh on a schedule (default hourly); performance depends on the source.</li>
+      <li>Imported models can refresh <b>8 times per day</b> on Pro and up to <b>48</b> on Premium / PPU. If that latency is not enough, consider DirectQuery, hybrid tables or Direct Lake.</li>
+      <li>DirectQuery also fits when the source must enforce its own security, or when rules restrict keeping a full copy of the data.</li>
+      <li>Direct Lake does <b>not</b> work through a gateway (cloud connections only).</li>
+    </ul>
 
-    <h2>4. Profiling scope</h2>
-    <p>By default profiling is based on the <b>top 1,000 rows</b>. To profile everything, click the status bar at the bottom-left and choose <b>Column profiling based on entire data set</b>.</p>
+    <h2>3. Parameters</h2>
+    <p>A <b>parameter</b> stores a value you can reuse to change the output of your queries.</p>
+    <ul>
+      <li>Create: <b>Home → Manage Parameters → New Parameter</b>, or right-click a query that returns a simple constant (date, text, number) → <b>Convert to Parameter</b>.</li>
+      <li>Properties: <b>Name, Description, Required, Type, Suggested Values, Default Value, Current Value</b>. Always set the <b>Type</b>.</li>
+      <li><b>Suggested Values</b>: <i>Any value</i>, <i>List of values</i> (the <b>Default Value</b> is what users see; the <b>Current Value</b> is what the transformations use) or <i>Query</i> (a query that returns a list).</li>
+      <li>Use as a <b>step argument</b> (for example in <i>Filter rows</i>, choose the <b>Parameter</b> option instead of a typed value; turn on <b>View → Parameters → Always allow</b> to enable it everywhere) or as a <b>custom function argument</b> (right-click the query → <b>Create Function</b>).</li>
+      <li><b>List (multi-value) parameters</b> are available only in Power Query Online.</li>
+    </ul>
 
-    <div class="note trap"><b class="t">Exam trap</b>Profiling results exist only inside the Power Query Editor. They are not stored in the model or shown in the report.</div>
+    <div class="note trap"><b class="t">Exam trap</b>Dual is a performance optimization for <i>dimension</i> tables in a composite model; it is not a way to get real-time data. Direct Lake is Fabric-only. A DirectQuery table can become Import, never the reverse.</div>
     <div class="note"><b class="t">Key takeaways</b>
       <ul class="check">
-        <li>Column quality → valid / error / empty. Column distribution → distinct &amp; unique.</li>
-        <li>Default sample = 1,000 rows; switch to the entire data set when you need accuracy.</li>
-        <li>Applied Steps = the recipe; each step is one line of M.</li>
+        <li>Import (default, snapshot) · DirectQuery (queried at report time) · Direct Lake (Delta tables in OneLake, Fabric capacity) · Dual (either).</li>
+        <li>DirectQuery: 1,000,000-row limit on results; transformations must fold.</li>
+        <li>Parameters: Manage Parameters; Default Value vs Current Value; use them as step or function arguments.</li>
       </ul>
     </div>
+
+    <div class="src"><b>Microsoft Learn sources</b><ul>
+      <li><a href="https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-storage-mode" target="_blank" rel="noopener">Table storage mode in Power BI semantic models</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-directquery-about" target="_blank" rel="noopener">DirectQuery in Power BI: when to use, limitations, alternatives</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview" target="_blank" rel="noopener">Direct Lake overview</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/power-query-query-parameters" target="_blank" rel="noopener">Parameters (Power Query)</a></li>
+    </ul></div>

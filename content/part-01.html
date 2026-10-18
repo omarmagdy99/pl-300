@@ -1,43 +1,71 @@
-<div class="crumb">Section 1 · Part 1 of 6</div>
-    <h1>Get or connect to data</h1>
-    <p class="lead">Choose the right connector, the right storage mode, and manage how Power BI authenticates to the source.</p>
+<div class="crumb">Section 1 · Part 1 of 6 · Get or connect to data</div>
+    <h1>Connect to data &amp; data source settings</h1>
+    <p class="lead">Official skills: <i>identify and connect to data sources or a shared semantic model</i>, and <i>change data source settings, including credentials and privacy levels</i>.</p>
 
-    <h2>1. Data sources</h2>
-    <div class="tblw"><table class="tbl">
-      <tr><th>Category</th><th>Examples</th></tr>
-      <tr><td>File</td><td>Excel workbook, Text/CSV, JSON, XML, PDF, <b>Folder</b></td></tr>
-      <tr><td>Database</td><td>SQL Server, Azure SQL Database, Oracle, MySQL, PostgreSQL, Azure Synapse</td></tr>
-      <tr><td>Power Platform / Fabric</td><td>Power BI semantic models, Dataflows, Dataverse, Lakehouse / Warehouse (OneLake)</td></tr>
-      <tr><td>Online services</td><td>SharePoint Online (folder / list), Dynamics 365, Salesforce</td></tr>
-      <tr><td>Other</td><td>Web, OData feed, Blank query, Enter data</td></tr>
-    </table></div>
-    <p>On-premises sources (a local SQL Server, a file share) need an <b>on-premises data gateway</b> for scheduled refresh in the Power BI service.</p>
+    <h2>1. Connecting to data sources</h2>
+    <ul>
+      <li>Power BI uses <b>Power Query</b> to connect to data. Every connector has its own Learn page with a <b>Capabilities supported</b> section (for example whether <b>DirectQuery</b> is supported). If a capability is not listed, the connector does not support it.</li>
+      <li>Typical families of sources: <b>files</b> (Excel, CSV, JSON, Parquet), <b>databases</b> (SQL Server, PostgreSQL, MySQL, Oracle, Snowflake, Amazon Redshift), <b>online services</b> (Salesforce, Dynamics 365), big data engines (Spark, Databricks) and others such as websites.</li>
+      <li>To import <b>many files at once</b>, use a multi-file connector such as the <b>Folder</b> or <b>SharePoint Folder</b> connector, then combine the files.</li>
+    </ul>
 
-    <h2>2. Storage modes — the most tested topic of this part</h2>
+    <h2>2. Connect to a shared semantic model</h2>
+    <p>A report author can build many reports from one published, vetted semantic model instead of creating a copy of the model each time.</p>
+    <ol>
+      <li>In Power BI Desktop: <b>Home → Get data → Power BI semantic models</b>. The <b>OneLake catalog</b> lists the semantic models you have <b>Build permission</b> for. You can filter by <b>My data</b> or <b>Endorsed in your org</b>, and search.</li>
+      <li>Select the model and choose <b>Connect</b>. This creates a <b>live connection</b>: the report has no local model of its own (a “thin report”).</li>
+    </ol>
     <div class="tblw"><table class="tbl">
-      <tr><th>Mode</th><th>Where is the data?</th><th>Use it when</th><th>Limits</th></tr>
-      <tr><td><b>Import</b></td><td>Compressed copy in the model (VertiPaq, in memory)</td><td>Best performance; full DAX and Power Query support</td><td>Needs refresh; model size limits apply (for example 1 GB compressed on Pro)</td></tr>
-      <tr><td><b>DirectQuery</b></td><td>Stays in the source; queries are sent on every interaction</td><td>Very large data, or near real-time data</td><td>Slower visuals; only transformations that translate to a native query; 1 million row limit on a query result</td></tr>
-      <tr><td><b>Dual</b></td><td>Both — acts as Import or DirectQuery depending on the query</td><td>Dimension tables in a composite model (related to a DirectQuery fact table)</td><td>Needs a composite model</td></tr>
-      <tr><td><b>Live connection</b></td><td>A published Power BI semantic model (or Analysis Services)</td><td>Reuse one governed model across many reports</td><td>You can't change its tables; you can add report-level measures</td></tr>
+      <tr><th>With a live connection to a shared semantic model…</th></tr>
+      <tr><td>Only users with <b>Build permission</b> can connect.</td></tr>
+      <tr><td>You <b>cannot modify the model itself</b> (for example add tables or columns to it). You can create report-level measures, calculated columns, visual calculations and calculated tables.</td></tr>
+      <tr><td>Row-level security is <b>enforced</b>, as with a connection to Analysis Services.</td></tr>
+      <tr><td>Hidden columns become visible to users with Build permission.</td></tr>
+      <tr><td>If you need to extend the model, <b>Make changes to this model</b> turns the connection into <b>DirectQuery on Power BI semantic models</b> (a composite model).</td></tr>
     </table></div>
-    <p>A model that mixes Import and DirectQuery tables is a <b>composite model</b>. In Microsoft Fabric, <b>Direct Lake</b> reads Delta tables from OneLake directly, with Import-like speed and no import copy.</p>
 
     <h2>3. Data source settings</h2>
     <ul>
-      <li>Open: <b>Home → Transform data → Data source settings</b>. Here you edit permissions (credentials) and <b>Change Source</b>.</li>
-      <li>Authentication kinds: Windows, Database, Basic, Organizational account (OAuth), Anonymous.</li>
-      <li><b>Privacy levels</b>: <i>Private</i>, <i>Organizational</i>, <i>Public</i>. They stop data from one source being sent to another source during a combine/folding operation. Conflicts cause the <code>Formula.Firewall</code> error.</li>
+      <li>Open <b>File → Options and settings → Data source settings</b> (also on the <b>Home</b> tab of the Power Query editor for the current file).</li>
+      <li><b>Global permissions</b> apply to connections you already made in the app; <b>current file</b> settings apply to this file only.</li>
+      <li>Select a source → <b>Edit Permissions</b> to change the <b>credentials</b> (<i>Credentials → Edit</i>) and the <b>privacy level</b>. <b>Clear Permissions</b> removes the stored credentials of one source; <b>Clear All Permissions</b> removes them for every listed source (useful when you must sign in again with a different account).</li>
     </ul>
 
-    <h2>4. Combine files from a folder</h2>
-    <p>Use the <b>Folder</b> connector → <b>Combine &amp; Transform Data</b>. Power Query creates a <i>Sample file</i>, a <i>parameter</i>, a <i>function</i> and a combined query — new files in the folder are picked up on the next refresh without editing the query.</p>
+    <h2>4. Privacy levels</h2>
+    <p>Privacy levels set how isolated a data source is from other sources, so that data is not sent to an untrusted source when queries are combined or folded.</p>
+    <div class="tblw"><table class="tbl">
+      <tr><th>Level</th><th>Meaning</th></tr>
+      <tr><td><b>None</b></td><td>No privacy setting (acceptable for controlled development / testing).</td></tr>
+      <tr><td><b>Private</b></td><td>Sensitive or confidential. Its data <b>cannot fold into other sources</b>, including other private sources.</td></tr>
+      <tr><td><b>Organizational</b></td><td>Can fold into private and other organizational sources, but <b>not into public</b> sources. Visible to a trusted group.</td></tr>
+      <tr><td><b>Public</b></td><td>Visible to everyone; data can fold into other sources.</td></tr>
+    </table></div>
+    <ul>
+      <li>If you combine sources and a level is missing or the levels differ, Power Query shows the <b>Privacy levels</b> dialog. A merge between a <b>Private</b> workbook and an <b>Organizational</b> SQL Server table is <b>blocked</b>, because Private is the more restrictive level.</li>
+      <li>The option <b>Ignore the Privacy Levels and potentially improve performance</b> (“Fast Combine”) can expose sensitive data and does <b>not</b> take effect for semantic models published to the service.</li>
+      <li>Set the options under <b>File → Options and settings → Options → Privacy</b> (<i>Global</i> or <i>Current file</i>).</li>
+    </ul>
 
-    <div class="note trap"><b class="t">Exam trap</b>“Near real-time + huge table + no scheduled refresh” → <b>DirectQuery</b>. “Fastest visuals + data fits in memory” → <b>Import</b>. A dimension table that joins both worlds → <b>Dual</b>.</div>
+    <h2>5. Errors you may see</h2>
+    <ul>
+      <li><code>DataSource.NotFound</code> — the source is inaccessible, the credentials are wrong, or the source moved (for example a file path that exists only on another user’s drive).</li>
+      <li><code>Formula.Firewall</code> — raised when combining sources: caused by the data privacy levels or by how the sources are combined.</li>
+    </ul>
+
+    <div class="note trap"><b class="t">Exam trap</b>A live connection to a shared semantic model lets you add <b>report-level</b> objects only; you cannot change the shared model’s tables. And a more restrictive privacy level (Private) blocks folding into a less restrictive one.</div>
     <div class="note"><b class="t">Key takeaways</b>
       <ul class="check">
-        <li>Know the 4 modes: Import, DirectQuery, Dual, Live connection.</li>
-        <li>Folder + Combine = automatic loading of new files.</li>
-        <li>Privacy-level conflicts → <code>Formula.Firewall</code>.</li>
+        <li>Shared model = Get data → Power BI semantic models + Build permission → live connection.</li>
+        <li>Data source settings: Global permissions vs current file; Edit Permissions → credentials and privacy level.</li>
+        <li>Private / Organizational / Public control whether data may be combined or folded across sources.</li>
       </ul>
     </div>
+
+    <div class="src"><b>Microsoft Learn sources</b><ul>
+      <li><a href="https://learn.microsoft.com/en-us/power-bi/connect-data/power-bi-data-sources" target="_blank" rel="noopener">Power BI data sources</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-report-lifecycle-datasets" target="_blank" rel="noopener">Connect to semantic models in Power BI</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/privacy-levels" target="_blank" rel="noopener">Privacy levels in Power Query</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/connector-authentication" target="_blank" rel="noopener">Authentication in desktop apps</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/dealing-with-errors" target="_blank" rel="noopener">Dealing with errors</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/pl-300" target="_blank" rel="noopener">Study guide for Exam PL-300</a></li>
+    </ul></div>

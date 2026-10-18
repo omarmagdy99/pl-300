@@ -7,12 +7,12 @@ export const SECTIONS = [
   {
     id: 1, title: 'Prepare the data', weight: '25–30%',
     parts: [
-      'Get or connect to data',
-      'Power Query Editor & profiling',
-      'Clean the data',
-      'Shape & transform tables',
-      'Combine queries & build keys',
-      'Performance, parameters & M',
+      'Connect to data & data source settings',
+      'Storage modes & parameters',
+      'Profile and clean the data',
+      'Data types, columns, group & aggregate',
+      'Pivot, unpivot, transpose & semi-structured data',
+      'Fact & dimension tables, merge, append & load',
     ],
   },
   {

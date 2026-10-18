@@ -1,4 +1,4 @@
-import { QUESTIONS } from './questions.js';
+import { QUESTIONS, CASES } from './questions.js';
 import { CONTENT } from './content.js';
 import { SECTIONS, PARTS, EXAMS, finalId, sectionOfPart } from './course.js';
 import { verifyGoogleIdToken, TokenError } from './google.js';
@@ -7,7 +7,7 @@ import { verifyGoogleIdToken, TokenError } from './google.js';
 /* constants                                                           */
 /* ------------------------------------------------------------------ */
 const PASS_PCT = 70;
-const FINAL_SECONDS = 45 * 60; // time limit of a section final exam
+const MIN_FINAL_MINUTES = 45; // a section final gets at least 45 minutes, or 1.25 min per question
 const FINAL_GRACE = 60;
 const SESSION_SECONDS = 30 * 24 * 3600;
 const PBKDF2_ITERATIONS = 100000; // Workers' maximum
@@ -109,7 +109,7 @@ function shuffledOrder(q, attemptId) {
 
 // What the browser may see BEFORE submitting: no answers, no explanations.
 function clientQuestion(q, attemptId) {
-  const base = { id: q.id, part: q.part, type: q.type, text: q.text, ins: q.ins || null };
+  const base = { id: q.id, part: q.part, type: q.type, text: q.text, ins: q.ins || null, caseId: q.caseId || null };
   switch (q.type) {
     case 'single': return { ...base, opts: q.opts };
     case 'multi': return { ...base, opts: q.opts, pick: q.ans.length };
@@ -146,7 +146,13 @@ function deckFor(id) {
   if (!e) return [];
   return e.kind === 'final'
     ? QUESTIONS.filter((q) => sectionOfPart(q.part) === e.section)
-    : QUESTIONS.filter((q) => q.part === id);
+    : QUESTIONS.filter((q) => q.part === id && !q.finalOnly);
+}
+
+// Case-study scenarios referenced by a deck (shown to the candidate with the questions).
+function casesFor(deck) {
+  const ids = new Set(deck.map((q) => q.caseId).filter(Boolean));
+  return (CASES || []).filter((c) => ids.has(c.id)).map((c) => ({ id: c.id, title: c.title, html: c.html }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -277,6 +283,10 @@ async function logout({ env, request, url }) {
 /* ------------------------------------------------------------------ */
 /* progress & gating                                                   */
 /* ------------------------------------------------------------------ */
+function finalSeconds(id) {
+  return Math.max(MIN_FINAL_MINUTES, Math.ceil(deckFor(id).length * 1.25)) * 60;
+}
+
 function lockMessage(e) {
   if (e.kind === 'final') return 'Pass all six part exams of this section to unlock its final exam.';
   if (e.local === 1) return `Pass the final exam of Section ${e.section - 1} (${PASS_PCT}%) to unlock this section.`;
@@ -348,7 +358,7 @@ async function startExam({ env, user, params }) {
   let att = await env.DB.prepare(
     `SELECT id, started_at FROM attempts WHERE user_id = ?1 AND exam = ?2 AND status = 'in_progress'
       ORDER BY id DESC LIMIT 1`).bind(user.id, exam).first();
-  if (att && timed && att.started_at + FINAL_SECONDS + FINAL_GRACE < now()) {
+  if (att && timed && att.started_at + finalSeconds(exam) + FINAL_GRACE < now()) {
     await env.DB.prepare(`UPDATE attempts SET status = 'expired' WHERE id = ?1`).bind(att.id).run();
     att = null;
   }
@@ -360,9 +370,10 @@ async function startExam({ env, user, params }) {
     attemptId: att.id,
     exam,
     startedAt: att.started_at,
-    limitSeconds: timed ? FINAL_SECONDS : null,
-    remainingSeconds: timed ? Math.max(0, att.started_at + FINAL_SECONDS - now()) : null,
+    limitSeconds: timed ? finalSeconds(exam) : null,
+    remainingSeconds: timed ? Math.max(0, att.started_at + finalSeconds(exam) - now()) : null,
     passPct: PASS_PCT,
+    cases: casesFor(deckFor(exam)),
     questions: deckFor(exam).map((q) => clientQuestion(q, att.id)),
   });
 }
@@ -378,6 +389,7 @@ function resultPayload(att, deck, answers) {
     passPct: PASS_PCT,
     status: att.status,
     submittedAt: att.submitted_at,
+    cases: casesFor(deck),
     // After submission the full question (answers + explanation) is revealed.
     questions: deck.map((q) => ({ ...q, userAnswer: answers[q.id] ?? null, ok: grade(q, answers[q.id]) })),
   };
@@ -395,7 +407,7 @@ async function submitAttempt({ env, user, params, request }) {
   const before = await computeProgress(env, user.id, isAdmin);
 
   let status = 'submitted';
-  if (isFinal(att.exam) && att.started_at + FINAL_SECONDS + FINAL_GRACE < now()) {
+  if (isFinal(att.exam) && att.started_at + finalSeconds(att.exam) + FINAL_GRACE < now()) {
     status = 'expired'; answers = {};
   }
   const flags = deck.map((q) => (grade(q, answers[q.id]) ? 1 : 0));

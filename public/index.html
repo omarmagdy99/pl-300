@@ -172,6 +172,12 @@ details.rv .in{padding:4px 18px 16px;border-top:1px solid var(--border)}
 .st.ok{background:var(--green)}.st.bad{background:var(--red)}
 .ans-l{margin:6px 0 0;padding-left:20px}
 .disc{font-size:12.5px;color:var(--muted);margin-top:16px}
+.case{border:1px solid var(--border);background:#faf9f8;margin:0 0 16px}
+.case summary{padding:10px 14px;cursor:pointer;font-weight:600;background:var(--bg)}
+.case .cb{padding:6px 18px 14px;max-height:340px;overflow:auto}
+.case .cb h3{margin:12px 0 4px;font-size:14px}
+.src{margin-top:26px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.src ul{margin:6px 0 0;padding-left:20px}
 
 /* admin */
 .subtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:18px}
@@ -400,15 +406,15 @@ async function viewExamLobby(n){
     <ul><li>Pass mark: <b>${p.passPct}%</b> — passing unlocks ${unlocks}.</li>
       <li>A question counts only if <b>all</b> of its parts are correct.</li>
       <li>You can mark questions for review and use the question list at any time.</li>
-      <li>${fin?'You have <b>45 minutes</b>. The timer keeps running if you leave the page.':'No time limit. Correct answers and explanations appear after you submit.'}</li>
+      <li>${fin?'This exam is <b>timed</b> (at least 45 minutes; the timer is shown at the top). The timer keeps running if you leave the page. Some questions belong to a <b>case study</b> scenario that is shown above the question.':'No time limit. Correct answers and explanations appear after you submit.'}</li>
       <li>You can retake the exam as many times as you need.</li></ul>
-    <p class="disc">Unofficial study material, not affiliated with or endorsed by Microsoft. Questions are original practice items.</p></div>
+    <p class="disc">Unofficial study material, not affiliated with or endorsed by Microsoft. These are original practice questions written from Microsoft Learn documentation; they are <b>not</b> real exam questions. For the official experience take Microsoft's free <a href="https://learn.microsoft.com/en-us/credentials/certifications/exams/pl-300/practice/assessment?assessment-type=practice&amp;assessmentId=48" target="_blank" rel="noopener">Practice Assessment for PL-300</a>.</p></div>
     <div class="xfoot"><a class="btn sec" href="#/dashboard">Cancel</a><div class="sp"><button class="btn" id="start">Start exam</button></div></div></div></div>`);
   $('#start').onclick=async e=>{
     e.target.disabled=true;
     try{
       const r=await api(`/exams/${n}/start`,'POST');
-      E={attemptId:r.attemptId,exam:n,qs:r.questions,idx:0,ans:{},flag:new Set(),touched:new Set(),screen:'q',
+      E={attemptId:r.attemptId,exam:n,cases:Object.fromEntries((r.cases||[]).map(c=>[c.id,c])),qs:r.questions,idx:0,ans:{},flag:new Set(),touched:new Set(),screen:'q',
          limit:r.limitSeconds,deadline:r.remainingSeconds!=null?Date.now()+r.remainingSeconds*1000:null,passPct:r.passPct,busy:false};
       r.questions.filter(q=>q.type==='order').forEach(q=>E.ans[q.id]=q.order.map(o=>o.k));
       const d=loadDraft(r.attemptId);
@@ -466,7 +472,7 @@ function xQuestion(){
   }
   app.innerHTML=`<div class="exam-shell"><div class="xcard">${xHead(examHead(E.exam))}
     <div class="xbody"><div class="qno"><span class="tag">${partLbl(q.part)}</span>
-      <label class="flag"><input type="checkbox" id="flag" ${E.flag.has(q.id)?'checked':''}> Mark for review</label></div>${body}</div>
+      <label class="flag"><input type="checkbox" id="flag" ${E.flag.has(q.id)?'checked':''}> Mark for review</label></div>${E.cases&&q.caseId&&E.cases[q.caseId]?`<details class="case" open><summary>Case study: ${esc(E.cases[q.caseId].title)}</summary><div class="cb">${E.cases[q.caseId].html}</div></details>`:''}${body}</div>
     <div class="xfoot"><button class="btn sec" id="prev" ${E.idx===0?'disabled':''}>◀ Previous</button>
       <button class="btn sec" id="next">${E.idx===n-1?'Review ▶':'Next ▶'}</button>
       <div class="sp"><button class="btn sec" id="list">Question list</button><button class="btn danger" id="end">End exam</button></div></div></div></div>`;
@@ -564,7 +570,7 @@ function renderResult(r,justSubmitted){
       <div class="row" style="margin:18px 0">${cta}<a class="btn sec" href="#/dashboard">My progress</a></div>
       <h3 style="margin-top:22px">Question review</h3>
       ${r.questions.map((q,i)=>`<details class="rv" ${q.ok?'':'open'}><summary><span class="st ${q.ok?'ok':'bad'}">${q.ok?'Correct':q.userAnswer==null?'Unanswered':'Incorrect'}</span><span>Question ${i+1} · ${partLbl(q.part)}</span></summary>
-        <div class="in"><div class="qtext" style="margin-top:12px">${q.text}</div>${q.ins?`<p><b>${q.ins}</b></p>`:''}
+        <div class="in">${q.caseId&&(r.cases||[]).find(c=>c.id===q.caseId)?`<details class="case" style="margin-top:12px"><summary>Case study scenario</summary><div class="cb">${r.cases.find(c=>c.id===q.caseId).html}</div></details>`:""}<div class="qtext" style="margin-top:12px">${q.text}</div>${q.ins?`<p><b>${q.ins}</b></p>`:''}
         <p style="margin-bottom:2px"><b>Your answer:</b></p>${fmtAns(q,q.userAnswer)}
         ${q.ok?'':`<p style="margin:12px 0 2px"><b>Correct answer:</b></p>${fmtAns(q,correctOf(q))}`}
         <div class="fb ${q.ok?'ok':'bad'}"><b>Explanation.</b> ${q.exp}</div></div></details>`).join('')}

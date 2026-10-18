@@ -20,7 +20,7 @@ function client() {
   };
 }
 const correctFor = (q) => q.type === 'dropdown' ? q.dd.map((d) => d.ans) : q.type === 'order' ? q.items.map((_, i) => i) : q.ans;
-const deck = (id) => id >= 100 ? QUESTIONS.filter((q) => sectionOfPart(q.part) === id - 100) : QUESTIONS.filter((q) => q.part === id);
+const deck = (id) => id >= 100 ? QUESTIONS.filter((q) => sectionOfPart(q.part) === id - 100) : QUESTIONS.filter((q) => q.part === id && !q.finalOnly);
 
 // start + submit an exam with all-correct (or all-empty) answers
 async function take(c, id, perfect = true) {
@@ -63,6 +63,7 @@ ok(t.sub.d.pct === 0 && !t.sub.d.passed && t.sub.d.nextExam == null, 'empty subm
 ok(t.sub.d.questions[0].ans !== undefined && t.sub.d.questions[0].exp, 'results reveal answers after submit');
 r = await u1(`/attempts/${t.start.d.attemptId}/submit`, 'POST', { answers: {} }); ok(r.s === 409, 'double submit rejected');
 const leak = JSON.stringify(t.start.d); ok(!leak.includes('"ans"') && !leak.includes('"exp"'), 'start payload leaks no answers/explanations');
+{ const fin = await u1('/exams/101/start', 'POST'); ok(fin.s === 403, 'final still locked (sanity)'); }
 
 t = await take(u1, 1); ok(t.sub.d.pct === 100 && t.sub.d.passed && t.sub.d.nextExam === 2, 'perfect Part 1.1 unlocks Part 1.2');
 r = await u1('/content/3'); ok(r.s === 403, 'Part 1.3 still locked');
@@ -70,7 +71,7 @@ for (let g = 2; g <= 5; g++) { t = await take(u1, g); ok(t.sub.d.passed && t.sub
 r = await u1('/exams/101/start', 'POST'); ok(r.s === 403, 'Section 1 final locked until all 6 parts passed');
 t = await take(u1, 6); ok(t.sub.d.passed && t.sub.d.nextExam === 101, 'passing Part 1.6 unlocks the Section 1 final');
 r = await u1('/content/7'); ok(r.s === 403, 'Section 2 still locked after Part 1.6');
-t = await take(u1, 101, false); ok(!t.sub.d.passed && t.start.d.limitSeconds === 2700, 'final is timed (45 min) and can fail');
+t = await take(u1, 101, false); ok(!t.sub.d.passed && t.start.d.limitSeconds === Math.max(45, Math.ceil(deck(101).length * 1.25)) * 60, 'final is timed (>= 45 min) and can fail');
 r = await u1('/content/7'); ok(r.s === 403, 'Section 2 locked after failing the final');
 t = await take(u1, 101); ok(t.sub.d.passed && t.sub.d.nextExam === 7 && t.sub.d.total === deck(101).length, 'passing the final unlocks Section 2');
 

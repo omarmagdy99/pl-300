@@ -1,46 +1,61 @@
-<div class="crumb">Section 1 · Part 5 of 6</div>
-    <h1>Combine queries &amp; build keys</h1>
-    <p class="lead">Merge = add columns (horizontal). Append = add rows (vertical).</p>
+<div class="crumb">Section 1 · Part 5 of 6 · Transform and load the data</div>
+    <h1>Pivot, unpivot, transpose &amp; semi-structured data</h1>
+    <p class="lead">Official skills: <i>pivot, unpivot, and transpose data</i>; <i>convert semi-structured data to a table</i>.</p>
 
-    <h2>1. Merge queries — the join kinds</h2>
+    <h2>1. Pivot columns</h2>
+    <p><b>Transform → Any column → Pivot column</b> turns the values of the selected column into <b>new column headings</b> and aggregates a <b>Value column</b> for each combination.</p>
+    <ul>
+      <li>Default aggregation is <b>Sum</b>. Under <b>Advanced</b> the options are: <b>Don’t aggregate, Count (all), Count (not blank), Minimum, Maximum, Median, Sum, Average</b>.</li>
+      <li><b>Don’t aggregate</b> takes a single value per row/column pair. If there are several rows for the same pair you get <code>Expression.Error: There were too many elements in the enumeration…</code> in every cell.</li>
+      <li>The result is sorted ascending by the first (leftmost) column.</li>
+    </ul>
+
+    <h2>2. Unpivot columns</h2>
+    <p>Unpivoting turns columns into rows as <b>attribute–value pairs</b>. Power Query always creates two columns: <b>Attribute</b> (the former column headings) and <b>Value</b>.</p>
     <div class="tblw"><table class="tbl">
-      <tr><th>Join kind</th><th>Result</th></tr>
-      <tr><td><b>Left Outer</b></td><td>All rows from the first table + matching rows from the second</td></tr>
-      <tr><td><b>Right Outer</b></td><td>All rows from the second table + matching rows from the first</td></tr>
-      <tr><td><b>Full Outer</b></td><td>All rows from both tables</td></tr>
-      <tr><td><b>Inner</b></td><td>Only rows that match in both tables</td></tr>
-      <tr><td><b>Left Anti</b></td><td>Rows in the first table with <b>no</b> match in the second</td></tr>
-      <tr><td><b>Right Anti</b></td><td>Rows in the second table with <b>no</b> match in the first</td></tr>
+      <tr><th>Command</th><th>Behavior after the source gets new columns</th></tr>
+      <tr><td><b>Unpivot columns</b></td><td>The standard command. In Microsoft’s example, after a refresh with a new date column, the <b>new column is unpivoted as well</b> (the column you did not select, Country, is not affected)</td></tr>
+      <tr><td><b>Unpivot other columns</b></td><td>Unpivots everything except the selected columns: ideal when the number of columns is <b>unknown</b>; <b>new columns are unpivoted</b></td></tr>
+      <tr><td><b>Unpivot only selected columns</b></td><td>Unpivots only those columns: <b>a new column stays unchanged</b></td></tr>
     </table></div>
+<pre class="code"><span class="c">// Country | 6/1/2023 | 7/1/2023 | 8/1/2023  →  Country | Attribute | Value</span>
+Table.UnpivotOtherColumns(Source, {<span class="s">"Country"</span>}, <span class="s">"Attribute"</span>, <span class="s">"Value"</span>)</pre>
+
+    <h2>3. Transpose</h2>
     <ul>
-      <li>Select the matching column(s) in <i>both</i> tables (Ctrl-click for composite keys).</li>
-      <li>The merge adds a column of type <b>Table</b> — click the expand icon to pick the columns you need.</li>
-      <li><b>Fuzzy matching</b> lets near-matches join (spelling differences).</li>
-      <li><b>Merge Queries as New</b> leaves the originals untouched.</li>
+      <li><b>Transform → Transpose</b> rotates the table 90°: rows become columns and columns become rows.</li>
+      <li>Only the <b>contents</b> are transposed: the original column headers are <b>lost</b>, and the new columns are named <i>Column1, Column2…</i>.</li>
+      <li>Afterwards promote the first row with <b>Use first row as headers</b> (table icon at the top-left of the preview) and set the data types.</li>
     </ul>
 
-    <h2>2. Append queries</h2>
-    <p>Stacks rows of tables with the same (or similar) columns. <b>Append Queries</b> changes the current query; <b>Append Queries as New</b> creates a new query. Columns are matched by <i>name</i>; missing ones become null.</p>
-
-    <h2>3. Reference vs Duplicate</h2>
-    <table class="tbl">
-      <tr><th>Reference</th><th>Duplicate</th></tr>
-      <tr><td>New query starts from the <b>output</b> of the original. Changes to the original flow through.</td><td>Copy of all the steps. Independent afterwards.</td></tr>
-    </table>
-    <p>Typical recipe to build a <b>dimension table</b> from a fact table: <i>Reference</i> the fact query → Remove other columns (keep the attributes) → <b>Remove Duplicates</b> on the key.</p>
-
-    <h2>4. Keys and star schema</h2>
+    <h2>4. Convert semi-structured data to a table</h2>
+    <p>JSON (and web API) data is nested: <b>records</b> (field/value sets) and <b>lists</b>.</p>
     <ul>
-      <li>The “one” side of a relationship needs a unique, non-empty key (check with column distribution).</li>
-      <li>Create a key by merging columns (<code>Merge Columns</code>) or adding an <b>Index Column</b> (surrogate key).</li>
-      <li>Aim for a <b>star schema</b>: one narrow fact table surrounded by dimension tables.</li>
+      <li><b>Get Data → JSON</b> and choose the file. Power Query uses <b>automatic table detection</b> to flatten the JSON into a table; previously you had to flatten records and lists manually. For a JSON file on the web use the <b>Web</b> connector.</li>
+      <li>Nested values appear as <code>[Record]</code>, <code>[List]</code> or <code>[Table]</code>. Use the <b>expand</b> icon in the column heading, or the functions:
+        <ul>
+          <li><code>Table.ExpandRecordColumn</code>: a <b>record</b> becomes <b>columns</b> (one per field).</li>
+          <li><code>Table.ExpandListColumn</code>: a <b>list</b> becomes <b>rows</b> (the other columns’ values are repeated).</li>
+          <li><code>Table.ExpandTableColumn</code>: expands a nested table (or a list of records).</li>
+        </ul></li>
+      <li>Typical order: expand the <b>list of records</b> into rows first, then expand the <b>records</b> into columns.</li>
+      <li><code>Table.FromList</code> and <code>Table.FromRecords</code> build a table from a list or a list of records.</li>
+      <li>For many JSON files at once use the <b>Folder</b> or <b>SharePoint Folder</b> connector. A <b>JSON Lines</b> file is not plain JSON: read the lines (<code>Lines.FromBinary</code>), apply <code>Json.Document</code> to each, then expand.</li>
     </ul>
 
-    <div class="note trap"><b class="t">Exam trap</b>“Keep all rows from table A and bring data from B” → <b>Left Outer</b> with A first. “Rows in A that do not exist in B” → <b>Left Anti</b>. Merge adds columns; Append adds rows.</div>
+    <div class="note trap"><b class="t">Exam trap</b><b>Unpivot only selected columns</b> is the one that leaves new columns alone. <b>Transpose loses the headers</b>, <b>Pivot with Don’t aggregate</b> fails when a pair has several values. A <b>list</b> expands to <b>rows</b>; a <b>record</b> expands to <b>columns</b>.</div>
     <div class="note"><b class="t">Key takeaways</b>
       <ul class="check">
-        <li>Know all six join kinds and which table must be first.</li>
-        <li>Append as New keeps the sources intact.</li>
-        <li>Reference for dependent queries, Duplicate for independent copies.</li>
+        <li>Pivot: choose the Value column and an aggregation. Unpivot: Attribute + Value pairs.</li>
+        <li>Transpose rotates; promote the first row to headers afterwards.</li>
+        <li>JSON: automatic table detection, then expand records (columns) and lists (rows).</li>
       </ul>
     </div>
+
+    <div class="src"><b>Microsoft Learn sources</b><ul>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/pivot-columns" target="_blank" rel="noopener">Pivot columns</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/unpivot-column" target="_blank" rel="noopener">Unpivot columns</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/transpose-table" target="_blank" rel="noopener">Transpose a table</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/connectors/json" target="_blank" rel="noopener">Power Query JSON connector</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/powerquery-m/table-expandrecordcolumn" target="_blank" rel="noopener">Table.ExpandRecordColumn</a> · <a href="https://learn.microsoft.com/en-us/powerquery-m/table-expandlistcolumn" target="_blank" rel="noopener">Table.ExpandListColumn</a> · <a href="https://learn.microsoft.com/en-us/powerquery-m/table-expandtablecolumn" target="_blank" rel="noopener">Table.ExpandTableColumn</a></li>
+    </ul></div>

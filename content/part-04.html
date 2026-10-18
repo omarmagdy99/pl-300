@@ -1,44 +1,64 @@
-<div class="crumb">Section 1 · Part 4 of 6</div>
-    <h1>Shape &amp; transform tables</h1>
-    <p class="lead">Reshape wide tables, aggregate rows, split and create columns.</p>
+<div class="crumb">Section 1 · Part 4 of 6 · Transform and load the data</div>
+    <h1>Data types, columns, group &amp; aggregate</h1>
+    <p class="lead">Official skills: <i>select appropriate column data types</i>; <i>create and transform columns</i>; <i>group and aggregate rows</i>.</p>
 
-    <h2>1. Pivot, unpivot, transpose</h2>
+    <h2>1. Data types</h2>
+    <p>Data types are defined at the <b>column</b> level; the values in the column conform to it. The type appears as an icon at the left of the column heading.</p>
     <div class="tblw"><table class="tbl">
-      <tr><th>Command</th><th>Does</th><th>Typical case</th></tr>
-      <tr><td><b>Unpivot Columns</b></td><td>Turns the <i>selected</i> columns into Attribute / Value rows</td><td>Fixed set of columns</td></tr>
-      <tr><td><b>Unpivot Other Columns</b></td><td>Unpivots everything <i>except</i> the selected columns</td><td><b>New columns (months) will appear later</b></td></tr>
-      <tr><td><b>Unpivot Only Selected Columns</b></td><td>Same as Unpivot Columns (keeps only those selected)</td><td>—</td></tr>
-      <tr><td><b>Pivot Column</b></td><td>Turns the values of a column into new column headers; needs a Values column and an aggregation</td><td>Rows → columns</td></tr>
-      <tr><td><b>Transpose</b></td><td>Swaps rows and columns (headers are lost)</td><td>Rotated tables</td></tr>
+      <tr><th>Type</th><th>Notes from Microsoft Learn</th></tr>
+      <tr><td><b>Text</b></td><td>Unicode string</td></tr>
+      <tr><td><b>True/False</b></td><td>Boolean</td></tr>
+      <tr><td><b>Decimal number</b></td><td>64-bit floating point, up to <b>15 digits</b> of precision; minor precision differences can occur</td></tr>
+      <tr><td><b>Fixed decimal number</b></td><td>Also called <b>Currency</b>: fixed <b>four digits</b> to the right of the separator, 19 digits of significance; always precise</td></tr>
+      <tr><td><b>Whole number</b></td><td>64-bit integer, no decimals</td></tr>
+      <tr><td><b>Percentage</b></td><td>A Decimal number displayed as a percentage</td></tr>
+      <tr><td><b>Date/Time, Date, Time, Date/Time/Timezone</b></td><td>Date/Time stores date and time; Date has no time portion; Time has no date portion</td></tr>
+      <tr><td><b>Duration</b></td><td>A length of time (becomes a Decimal number in the model)</td></tr>
+      <tr><td><b>Binary</b>, <b>Any</b></td><td><b>Any</b> = no explicit type. Always set explicit types and avoid <i>Any</i> in the output of a query</td></tr>
     </table></div>
-<pre class="code"><span class="c">// Product | Jan | Feb | Mar   →   Product | Month | Sales</span>
-Table.UnpivotOtherColumns(Source, {<span class="s">"Product"</span>}, <span class="s">"Month"</span>, <span class="s">"Sales"</span>)</pre>
-
-    <h2>2. Group By</h2>
-    <p><b>Transform → Group By</b>. Aggregations: Sum, Average, Min, Max, Median, Count Rows, Count Distinct Rows, <b>All Rows</b> (nested table). Use <i>Advanced</i> to group by several columns or add several aggregations.</p>
-
-    <h2>3. Split &amp; merge columns</h2>
     <ul>
-      <li><b>Split Column</b> — by delimiter, number of characters, positions, lowercase→uppercase, digit→non-digit. Output <i>into columns</i> or <i>into rows</i>.</li>
-      <li><b>Merge Columns</b> — combine columns with a separator (opposite of split).</li>
-      <li><b>Extract</b> — Text Before / After / Between Delimiters, First/Last Characters, Length.</li>
+      <li><b>Detection</b>: structured sources (databases) bring their schema; for <b>unstructured</b> sources (Excel, CSV, text) Power Query detects types from the <b>first 200 rows</b> and automatically adds the steps <b>Promoted headers</b> and <b>Changed type</b>. Configure it in <i>Options → Data load → Type detection</i>. The <b>Detect data type</b> command is on the Transform tab.</li>
+      <li>Change a type from the column-heading icon, <i>Home → Transform → Data type</i>, <i>Transform → Any column → Data type</i>, or the right-click <b>Change type</b>.</li>
+      <li><b>Locale</b> decides how text is interpreted. A column of day/month/year dates will error under English (United States). Use <b>Change type → Using locale</b> and pick <b>English (United Kingdom)</b>.</li>
     </ul>
 
-    <h2>4. Add Column tab</h2>
+    <h2>2. Create columns</h2>
     <div class="tblw"><table class="tbl">
-      <tr><th>Command</th><th>Use</th></tr>
-      <tr><td>Column From Examples</td><td>Type a few sample outputs; Power Query writes the formula</td></tr>
-      <tr><td>Custom Column</td><td>Write your own M expression</td></tr>
-      <tr><td>Conditional Column</td><td>If / else-if / else rules without code</td></tr>
-      <tr><td>Index Column</td><td>Sequential numbers from 0, 1 or custom (<i>breaks query folding</i>)</td></tr>
-      <tr><td>Duplicate Column</td><td>Copy of an existing column</td></tr>
+      <tr><th>Command (Add column tab)</th><th>Use</th></tr>
+      <tr><td><b>Conditional column</b> (General group)</td><td>Clauses of <i>column – operator – value – output</i> plus an <b>Else</b> output. The new column has <b>no data type</b> defined: set one.</td></tr>
+      <tr><td><b>Column from examples</b> (General group)</td><td>Type example outputs; Power Query suggests the transformation. <b>From selection</b> or <b>From all columns</b>. Works only on the <b>top 100 rows</b> of the preview.</td></tr>
+      <tr><td><b>Custom column</b></td><td>Write your own <b>M</b> formula; recorded as an <i>Added Custom</i> step</td></tr>
+      <tr><td><b>Index column</b></td><td>Adds sequential numbers (<code>Table.AddIndexColumn</code>) with an optional start value and increment; used to build a surrogate key</td></tr>
     </table></div>
 
-    <div class="note trap"><b class="t">Exam trap</b>If new columns can appear in the future, choose <b>Unpivot Other Columns</b>. Selecting the old month columns and choosing <i>Unpivot Columns</i> would miss the new ones.</div>
+    <h2>3. Group by (aggregate rows)</h2>
+    <p><b>Group by</b> is on the <b>Home → Transform</b> group, <b>Transform → Table</b> group and the column right-click menu. Choose <b>Advanced</b> to group by several columns or add several aggregations.</p>
+    <div class="tblw"><table class="tbl">
+      <tr><th>Operation</th><th>Kind</th></tr>
+      <tr><td>Sum, Average, Median, Min, Max</td><td>Column operations</td></tr>
+      <tr><td>Percentile, Count distinct values</td><td>Column operations, <b>Power Query Online only</b></td></tr>
+      <tr><td>Count rows, Count distinct rows</td><td>Row operations</td></tr>
+      <tr><td><b>All rows</b></td><td>Row operation: keeps each group’s rows in a <b>[Table]</b> value, with no aggregation</td></tr>
+    </table></div>
+    <ul>
+      <li>With <b>All rows</b> you can then add a custom column such as <code>Table.Max([Products], "Units")</code>, which returns a <b>[Record]</b>, and expand it.</li>
+      <li><b>Fuzzy grouping</b> (approximate text matching, with a similarity threshold, default 0.8) is available only in Power Query Online.</li>
+    </ul>
+
+    <div class="note trap"><b class="t">Exam trap</b>Dates erroring after “Change type” → wrong <b>locale</b> (use <i>Using locale</i>). Fixed decimal (Currency) is the exact type; Decimal number is floating-point. Column from examples sees only the <b>top 100 rows</b>.</div>
     <div class="note"><b class="t">Key takeaways</b>
       <ul class="check">
-        <li>Wide → tall = Unpivot. Tall → wide = Pivot.</li>
-        <li>Conditional Column for rules; Column From Examples for patterns.</li>
-        <li>Group By → “All Rows” gives you a nested table.</li>
+        <li>Set explicit types; avoid <i>Any</i>; detection uses the first 200 rows of unstructured sources.</li>
+        <li>Conditional column, Column from examples, Custom column and Index column live on the Add column tab.</li>
+        <li>Group by: column operations vs row operations; <i>All rows</i> returns nested tables.</li>
       </ul>
     </div>
+
+    <div class="src"><b>Microsoft Learn sources</b><ul>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/data-types" target="_blank" rel="noopener">Data types in Power Query</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/add-conditional-column" target="_blank" rel="noopener">Add a conditional column</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/column-from-example" target="_blank" rel="noopener">Add a column from examples</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-add-custom-column" target="_blank" rel="noopener">Add a custom column in Power BI Desktop</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/powerquery-m/table-addindexcolumn" target="_blank" rel="noopener">Table.AddIndexColumn</a></li>
+      <li><a href="https://learn.microsoft.com/en-us/power-query/group-by" target="_blank" rel="noopener">Group by or summarize rows</a></li>
+    </ul></div>
