@@ -19,13 +19,14 @@ function client() {
     return { s: r.status, d: data };
   };
 }
-const correctFor = (q) => q.type === 'dropdown' ? q.dd.map((d) => d.ans) : q.type === 'order' ? q.items.map((_, i) => i) : q.ans;
+const correctFor = (q) => q.type === 'dropdown' ? q.dd.map((d) => d.ans) : q.ans;
 const deck = (id) => id >= 100 ? QUESTIONS.filter((q) => sectionOfPart(q.part) === id - 100) : QUESTIONS.filter((q) => q.part === id && !q.finalOnly);
 
 // start + submit an exam with all-correct (or all-empty) answers
 async function take(c, id, perfect = true) {
   const st = await c(`/exams/${id}/start`, 'POST');
   if (st.s !== 200) return { start: st };
+  ok(st.d.questions.every((q) => !JSON.stringify(q).includes('"ans"')), `exam ${id} exposes no answers`);
   const answers = {};
   if (perfect) deck(id).forEach((q) => answers[q.id] = correctFor(q));
   const sub = await c(`/attempts/${st.d.attemptId}/submit`, 'POST', { answers });

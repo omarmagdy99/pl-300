@@ -27,7 +27,9 @@ Cloudflare Workers (static assets + API) · D1 (SQLite) · vanilla JavaScript SP
 | `migrations/` | D1 schema and progress reset for the new exam IDs |
 | `tools/e2e.mjs` | API end-to-end test, requiring the real question bank |
 
-The correct answers live only on the server. Copy `src/questions.example.js` to `src/questions.js` for a new installation and add at least four questions to each of the 22 modules.
+The correct answers live only on the server. Copy `src/questions.example.js` to `src/questions.js` for a new installation. Module exams use questions with the matching `part` and without `finalOnly`; a path final uses questions from that path's modules.
+
+Question types are `single` (`opts`, index `ans`), `multi` (`opts`, array `ans`), `yesno` (`st`, Boolean array `ans`), `dropdown` (`tpl` with `{0}` placeholders and `dd` entries), `match` (`values`, `targets`, value-index array `ans`), and `order` (`items`, ordered item-index array `ans`). An `order` item can be a distractor absent from `ans`. A drop-down template can contain `<pre class="code">` for DAX or M. Case questions use `caseId` and may be `finalOnly`; `CASES` entries have a `tabs` array with at least Overview, Existing environment, and Requirements. Keep all answers and explanations in `src/questions.js` and end each explanation with its supporting `(Learn: <module title> - <unit title>)` citation.
 
 ## Run locally
 ```bash

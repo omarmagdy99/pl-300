@@ -1,22 +1,17 @@
-// Template for the private question bank.
-// Copy to src/questions.js and fill in your own questions (that file is git-ignored,
-// because it contains the correct answers). The Worker imports ./questions.js.
-//
-// Types and their answer shape:
-//   single   { opts:[...], ans: <index> }
-//   multi    { opts:[...], ans: [<index>, ...] }
-//   yesno    { st:[...statements], ans: [true|false, ...] }
-//   dropdown { tpl:"text with {0} and {1}", dd:[{opts:[...], ans:<index>}, ...] }
-//   order    { items:[...in the CORRECT order] }   (the server shuffles them)
-// Optional fields: caseId (links the question to a scenario in CASES) and
-// finalOnly:true (the question appears only in the section's final exam).
-
+// Server-only template. Answers and distractors must come from the module's units.
+// End each explanation with (Learn: <module title> - <unit title>).
 export const QUESTIONS = [
-  { id: 1, part: 1, type: 'single', text: 'Example question?', opts: ['Wrong', 'Right', 'Wrong'], ans: 1, exp: 'Why B is right.' },
-  { id: 2, part: 1, type: 'yesno', text: 'Select Yes or No for each statement.', st: ['True statement', 'False statement'], ans: [true, false], exp: 'Explanation.' },
+  { id: 1, part: 1, type: 'single', text: 'Select one.', opts: ['A', 'B'], ans: 0, exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 2, part: 1, type: 'multi', text: 'Select two.', opts: ['A', 'B', 'C'], ans: [0, 1], exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 3, part: 1, type: 'yesno', text: 'Select Yes or No.', st: ['Statement one', 'Statement two'], ans: [true, false], exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 4, part: 1, type: 'dropdown', text: 'Complete the sentence.', tpl: 'The answer is {0}.', dd: [{ opts: ['A', 'B'], ans: 0 }], exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 5, part: 1, type: 'dropdown', text: 'Complete the code.', tpl: '<pre class="code">Result = {0}(Sales[Amount])</pre>', dd: [{ opts: ['SUM', 'COUNT'], ans: 0 }], exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 6, part: 1, type: 'match', text: 'Match each target.', values: ['A', 'B', 'C'], targets: ['Target one', 'Target two'], ans: [0, 1], exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 7, part: 1, type: 'order', text: 'Build the list.', items: ['First', 'Distractor', 'Second'], ans: [0, 2], exp: 'Explanation. (Learn: Module - Unit)' },
+  { id: 8, part: 1, type: 'single', text: 'Case study question.', opts: ['A', 'B'], ans: 0, caseId: 'example', finalOnly: true, exp: 'Explanation. (Learn: Module - Unit)' },
 ];
-
-// Case-study scenarios (shown above the questions that reference them via caseId).
-export const CASES = [
-  { id: 'example', title: 'Example case study', html: '<h3>Overview</h3><p>Scenario text…</p>' },
-];
+export const CASES = [{ id: 'example', title: 'Example case study', tabs: [
+  { title: 'Overview', html: '<p>Company context.</p>' },
+  { title: 'Existing environment', html: '<p>Current data and reports.</p>' },
+  { title: 'Requirements', html: '<p>Business requirements.</p>' },
+] }];

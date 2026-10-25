@@ -95,15 +95,15 @@ function mulberry32(seed) {
   };
 }
 
-function shuffledOrder(q, attemptId) {
+function shuffledValues(items, q, attemptId) {
   const rnd = mulberry32(attemptId * 7919 + q.id);
-  const idx = q.items.map((_, i) => i);
+  const idx = items.map((_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [idx[i], idx[j]] = [idx[j], idx[i]];
   }
   if (idx.every((v, i) => v === i)) idx.reverse();
-  return idx.map((k) => ({ k, t: q.items[k] }));
+  return idx.map((k) => ({ k, t: items[k] }));
 }
 
 // What the browser may see BEFORE submitting: no answers, no explanations.
@@ -114,7 +114,8 @@ function clientQuestion(q, attemptId) {
     case 'multi': return { ...base, opts: q.opts, pick: q.ans.length };
     case 'yesno': return { ...base, st: q.st };
     case 'dropdown': return { ...base, tpl: q.tpl, dd: q.dd.map((d) => ({ opts: d.opts })) };
-    case 'order': return { ...base, order: shuffledOrder(q, attemptId) };
+    case 'order': return { ...base, order: shuffledValues(q.items, q, attemptId) };
+    case 'match': return { ...base, values: shuffledValues(q.values, q, attemptId), targets: q.targets };
   }
 }
 
@@ -133,7 +134,9 @@ function grade(q, a) {
     case 'dropdown':
       return Array.isArray(a) && a.length === q.dd.length && q.dd.every((d, i) => a[i] === d.ans);
     case 'order':
-      return Array.isArray(a) && a.length === q.items.length && a.every((v, i) => v === i);
+      return Array.isArray(a) && a.length === q.ans.length && a.every((v, i) => v === q.ans[i]);
+    case 'match':
+      return Array.isArray(a) && a.length === q.targets.length && a.every((v, i) => v === q.ans[i]);
   }
   return false;
 }
@@ -151,7 +154,7 @@ function deckFor(id) {
 // Case-study scenarios referenced by a deck (shown to the candidate with the questions).
 function casesFor(deck) {
   const ids = new Set(deck.map((q) => q.caseId).filter(Boolean));
-  return (CASES || []).filter((c) => ids.has(c.id)).map((c) => ({ id: c.id, title: c.title, html: c.html }));
+  return (CASES || []).filter((c) => ids.has(c.id)).map((c) => ({ id: c.id, title: c.title, tabs: c.tabs }));
 }
 
 /* ------------------------------------------------------------------ */
