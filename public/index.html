@@ -30,7 +30,7 @@ code{background:var(--code);padding:1px 5px;border-radius:3px;font-size:.92em}
 #links a.on{color:var(--blue);border-bottom-color:var(--blue)}
 #userbox{margin-left:auto;display:flex;gap:10px;align-items:center}
 .uname{font-weight:600}
-.badge{background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;letter-spacing:.03em}
+.extra-badge{display:inline-block;background:#fff0c2;color:#7a4b00;border:1px solid #d99828;border-radius:5px;padding:2px 7px;font-size:11px;font-weight:700;margin-left:6px}.extra-banner{background:#fff0c2;color:#6b4300;border-left:4px solid #cf8a16;padding:12px 15px;margin-bottom:16px}.extra-block{border-top:2px solid #e7ba65;margin:20px 0;padding-top:14px}.extra-block a{overflow-wrap:anywhere}.badge{background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;letter-spacing:.03em}
 
 .btn{background:var(--blue);color:#fff;border:1px solid var(--blue);padding:8px 18px;border-radius:2px;font-weight:600;display:inline-block}
 .btn:hover{background:var(--blue-d);border-color:var(--blue-d);text-decoration:none}
@@ -264,11 +264,11 @@ function view(html){app.innerHTML=html;window.scrollTo({top:0})}
 const exInfo=(id,p=state.prog)=>p&&p.exams?p.exams.find(x=>x.exam===id):null;
 const secInfo=(s,p=state.prog)=>p&&p.sections?p.sections.find(x=>x.id===s):null;
 const lbl=x=>x?(x.kind==='final'?`Learning path ${x.section} final`:`Module ${x.section}.${x.local}`):'';
-const fullTitle=x=>x?(x.kind==='final'?`Learning path ${x.section} final exam – ${(secInfo(x.section)||{}).title||''}`:`Module ${x.section}.${x.local} – ${x.title}`):'';
+const fullTitle=x=>x?(x.kind==='mock'?'PL-300 full mock exam':x.kind==='final'?`Learning path ${x.section} final exam – ${(secInfo(x.section)||{}).title||''}`:`Module ${x.section}.${x.local} – ${x.title}`):'';
 const partLbl=g=>lbl(exInfo(g))||('Part '+g);
-const examLbl=id=>lbl(exInfo(id))||('Exam '+id);
+const examLbl=id=>id===200?'PL-300 full mock exam':lbl(exInfo(id))||('Exam '+id);
 const firstOf=s=>(state.prog.exams.find(x=>x.section===s&&x.kind==='part'&&x.local===1)||{}).exam;
-const isFin=id=>id>=100;
+const isFin=id=>id>=100&&id<200;
 
 function renderHeader(){
   const me=state.me, h=location.hash;
@@ -327,6 +327,7 @@ function chip(x){
   return '<span class="chip go">Ready</span>';
 }
 function lockText(x,p){
+  if(x.kind==='mock')return 'Pass all five learning path finals to unlock the full mock exam.';
   if(x.kind==='final')return 'Pass all module exams in this learning path to unlock the final exam.';
   if(x.local===1)return `Pass the Learning path ${x.section-1} final exam (${p.passPct}%) to unlock this learning path.`;
   return `Pass the Module ${x.section}.${x.local-1} exam (${p.passPct}%) to unlock this module.`;
@@ -338,14 +339,15 @@ async function viewDashboard(){
   const passedParts=parts.filter(x=>x.passed).length, passedFinals=finals.filter(x=>x.passed).length;
   const total=parts.length+finals.length, doneAll=passedParts+passedFinals;
   const card=x=>{
+    const mock=x.kind==='mock';
     const fi=x.kind==='final';
     return `<div class="pcard ${x.unlocked?'':'locked'} ${x.passed?'passed':''}">
-      <div class="row sp"><span class="meta">${fi?'LEARNING PATH '+x.section+' FINAL':'MODULE '+x.section+'.'+x.local}</span>${chip(x)}</div>
+      <div class="row sp"><span class="meta">${mock?'FULL MOCK EXAM':fi?'LEARNING PATH '+x.section+' FINAL':'MODULE '+x.section+'.'+x.local}</span>${chip(x)}</div>
       <h3>${fi?'Final exam':esc(x.title)}</h3>
       <div class="meta">${x.questions} questions${fi?'':` · ${duration(x.minutes)}`}${x.attempts?` · best ${x.best}% · ${x.attempts} attempt${x.attempts>1?'s':''}`:''}</div>
       ${x.unlocked?'':`<div class="meta">${lockText(x,p)}</div>`}
       ${x.overridden?'<div class="meta">Unlocked by an admin.</div>':''}
-      <div class="acts">${fi?'':`<a class="btn sec sm ${x.unlocked?'':'off'}" href="#/part/${x.exam}">Study</a>`}
+      <div class="acts">${fi||mock?'':`<a class="btn sec sm ${x.unlocked?'':'off'}" href="#/part/${x.exam}">Study</a>`}
         <a class="btn sm ${x.unlocked?'':'off'}" href="#/exam/${x.exam}">${x.passed?'Retake exam':'Take exam'}</a></div></div>`;
   };
   const secHtml=p.sections.map(s=>{
@@ -355,11 +357,12 @@ async function viewDashboard(){
       <div class="bar ${done===ps.length+1?'g':''}"><i style="width:${done/(ps.length+1)*100}%"></i></div>
       <div class="cards">${ps.map(card).join('')}${card(fin)}</div>`;
   }).join('');
+  const mock=p.exams.find(x=>x.kind==='mock');
   view(`<h1 class="pg">Hi ${esc(state.me.name.split(' ')[0])} 👋</h1>
     <p class="sub">${duration(p.sections.reduce((sum,s)=>sum+s.minutes,0))} of Microsoft Learn training. Study each module, then pass its exam (${p.passPct}% or more) to unlock the next one. Finish a learning path with its final exam to open the next path.</p>
     <div class="card"><div class="row sp"><b>Overall progress</b><span>${passedParts} of ${parts.length} modules · ${passedFinals} of ${finals.length} learning paths completed${passedFinals===finals.length?' 🎉':''}</span></div>
       <div class="bar ${doneAll===total?'g':''}"><i style="width:${doneAll/total*100}%"></i></div></div>
-    ${secHtml}
+    ${secHtml}<h2 class="sec">PL-300 full mock exam</h2><p class="sub">Take it at least twice; aim for 800+ before booking the real exam. Try Microsoft's free <a href="https://learn.microsoft.com/en-us/credentials/certifications/practice-assessments-for-microsoft-certifications" target="_blank" rel="noopener">official Practice Assessment</a>.</p><div class="cards">${card(mock)}</div>
     <h2 class="sec">Recent attempts</h2>
     ${p.history.length?`<div class="tw"><table class="tbl hov"><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Result</th></tr></thead><tbody>
       ${p.history.map(h=>`<tr data-href="#/result/${h.id}"><td>${fmtDate(h.submitted_at)}</td><td>${esc(fullTitle(exInfo(h.exam,p)))}</td><td>${h.correct}/${h.total} (${h.pct}%)</td><td><span class="pill ${h.passed?'ok':'bad'}">${h.passed?'Passed':'Not passed'}</span></td></tr>`).join('')}
@@ -368,22 +371,22 @@ async function viewDashboard(){
 
 /* ================= study ================= */
 const learnCache=new Map();
-async function showLearn(n,i,entry){
+async function showLearn(n,i,entry,extra=false){
   const panel=document.getElementById('learn-panel');
   if(!panel)return;
-  const key=n+'/'+i;
+  const key=n+'/'+(extra?'x':'')+i;
   panel.dataset.page=key;
   panel.innerHTML='<p class="sub">Loading the official Microsoft Learn page…</p>';
   try{
     let data=learnCache.get(key);
-    if(!data){data=await api('/learn/'+key);learnCache.set(key,data)}
+    if(!data){data=await api((extra?'/extra/':'/learn/')+n+'/'+i);learnCache.set(key,data)}
     if(document.getElementById('learn-panel')!==panel||panel.dataset.page!==key)return;
-    panel.innerHTML=`<h2>${esc(data.title)}</h2><p class="learn-attribution">Official content from Microsoft Learn (© Microsoft, CC BY 4.0) · <a href="${esc(data.url)}" target="_blank" rel="noopener">Open this unit on learn.microsoft.com ↗</a></p><article class="learn">${data.html}</article>${entry.kind==='check'?'<p class="hint">Microsoft grades this knowledge check on Learn — open the unit there to answer it. Your gated exam for this module is below.</p>':''}`;
+    panel.innerHTML=`${extra?`<div class="extra-banner"><b>EXTRA — not part of Microsoft's training path.</b> Covers exam skill: ${esc(entry.skill)}.</div>`:''}<h2>${esc(data.title)}</h2><p class="learn-attribution">Official content from Microsoft Learn${extra?' documentation':''} (© Microsoft, CC BY 4.0) · <a href="${esc(data.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a></p><article class="learn">${data.html}</article>${!extra&&entry.kind==='check'?'<p class="hint">Microsoft grades this knowledge check on Learn — open the unit there to answer it. Your gated exam for this module is below.</p>':''}`;
   }catch(e){
     if(document.getElementById('learn-panel')===panel&&panel.dataset.page===key)panel.innerHTML=`<p class="err">${esc(e.message)}</p><a href="${esc(entry.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a>`;
   }
 }
-async function viewPart(n,unitIndex=0){
+async function viewPart(n,unitIndex=0,extraIndex=null){
   view('<div class="spinner">Loading…</div>');
   const p=await api('/progress');state.prog=p;
   const cur=exInfo(n,p);
@@ -397,12 +400,14 @@ async function viewPart(n,unitIndex=0){
   }else{
     c=await api('/content/'+n);
     selected=Number.isInteger(unitIndex)&&unitIndex>=0&&unitIndex<c.units.length?unitIndex:0;
+    if(extraIndex!==null&&(!Number.isInteger(extraIndex)||extraIndex<0||extraIndex>=c.extras.length))extraIndex=null;
     const idx=secParts.findIndex(x=>x.exam===n);
     const prev=idx>0?secParts[idx-1]:null, next=idx<secParts.length-1?secParts[idx+1]:null;
     const nextLocked=next?!next.unlocked:!fin.unlocked;
     body=`<section class="screen"><p class="hint">Learning path ${cur.section} · ${esc(sec.title)}</p><h1>${esc(c.title)}</h1>
-      <p class="meta">Module · ${c.units.length} units · ${duration(c.minutes)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">View this module on Microsoft Learn ↗</a></p>
+      <p class="meta">Module · ${c.units.length} units · ${duration(c.minutes)}${c.extras.length?` + ${c.extras.length} extra pages (~${c.extras.reduce((a,e)=>a+e.minutes,0)} min)`:''} · <a href="${esc(c.url)}" target="_blank" rel="noopener">View this module on Microsoft Learn ↗</a></p>
       <ol class="unit-list">${c.units.map((entry,i)=>`<li><a href="#/part/${n}/${i}" data-learn="${i}" class="${i===selected?'on':''}"><span>${esc(entry.title)} ${entry.kind==='check'?'<small>Knowledge check</small>':entry.kind==='exercise'?'<small>Exercise</small>':''}</span><span>${duration(entry.minutes)}</span></a></li>`).join('')}</ol>
+      ${c.extras.length?`<div class="extra-block"><h2>Extra reading — not part of Microsoft's training path</h2><p>These official Microsoft Learn documentation pages cover PL-300 exam skills that this training module does not teach. Added by PL-300 Prep.</p><ol class="unit-list">${c.extras.map((entry,i)=>`<li><a href="#/part/${n}/x${i}" class="${extraIndex===i?'on':''}"><span>${esc(entry.title)} <span class="extra-badge">EXTRA</span></span><span>~${entry.minutes} min</span></a></li>`).join('')}</ol></div>`:''}
       <div id="learn-panel" class="learn-panel"></div>
       <div class="pager"><span>${selected?`<a class="btn sec" href="#/part/${n}/${selected-1}">← Previous unit</a>`:''}</span><span>${selected<c.units.length-1?`<a class="btn sec" href="#/part/${n}/${selected+1}">Next unit →</a>`:`<a class="btn" href="#/exam/${n}">${cur.passed?'Retake':'Take'} module exam</a>`}</span></div>
       <div class="pager">
@@ -427,7 +432,7 @@ async function viewPart(n,unitIndex=0){
       e.preventDefault();
       const t=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});
     });
-    showLearn(n,selected,c.units[selected]);
+    showLearn(n,extraIndex??selected,extraIndex===null?c.units[selected]:c.extras[extraIndex],extraIndex!==null);
   }
 }
 
@@ -438,25 +443,25 @@ const dKey=id=>'pl300.draft.'+id;
 function saveDraft(){if(!E)return;try{localStorage.setItem(dKey(E.attemptId),JSON.stringify({ans:E.ans,flag:[...E.flag],touched:[...E.touched],idx:E.idx}))}catch{}}
 function loadDraft(id){try{return JSON.parse(localStorage.getItem(dKey(id)))}catch{return null}}
 function clearDraft(id){try{localStorage.removeItem(dKey(id))}catch{}}
-const examHead=id=>{const x=exInfo(id);return x?(x.kind==='final'?`Learning path ${x.section} final exam`:`${lbl(x)} exam`):'Exam'};
+const examHead=id=>{const x=exInfo(id);return x?(x.kind==='mock'?'PL-300 full mock exam':x.kind==='final'?`Learning path ${x.section} final exam`:`${lbl(x)} exam`):'Exam'};
 
 async function viewExamLobby(n){
   view('<div class="spinner">Loading…</div>');
   const p=await api('/progress');state.prog=p;const x=exInfo(n,p);
   if(!x)return go('#/dashboard');
-  const fin=x.kind==='final',sec=secInfo(x.section,p);
+  const fin=x.kind==='final',mock=x.kind==='mock',sec=mock?{title:'Full exam'}:secInfo(x.section,p);
   if(!x.unlocked){
     return view(`<div class="card center" style="max-width:560px"><h1>🔒 Locked</h1><p class="sub">${lockText(x,p)}</p><a class="btn" href="#/dashboard">Back to my progress</a></div>`);
   }
   const i=p.exams.findIndex(e=>e.exam===n),nx=p.exams[i+1];
-  const unlocks=!nx?'nothing more: you will have completed the whole programme':nx.kind==='final'?`the Learning path ${nx.section} final exam`:nx.local===1?`Learning path ${nx.section} (${secInfo(nx.section,p).title})`:`${lbl(nx)}`;
+  const unlocks=mock?'nothing; the mock exam is for practice':!nx?'nothing more: you will have completed the whole programme':nx.kind==='final'?`the Learning path ${nx.section} final exam`:nx.local===1?`Learning path ${nx.section} (${secInfo(nx.section,p).title})`:`${lbl(nx)}`;
   view(`<div class="exam-shell"><div class="xcard"><div class="xhead"><span class="ttl">${examHead(n)}</span><span class="sp">${esc(sec.title)}</span></div>
     <div class="xbody"><h1 style="margin:0 0 8px;font-weight:600">Instructions</h1>
-    <p>This exam has <b>${x.questions} questions</b> in the style of the PL-300 exam (single choice, multiple choice, Yes/No, drop-down, drag-and-drop matching, build-list ordering and case studies).</p>
+    <p>This exam draws <b>${x.questions} questions</b> from a pool of <b>${x.pool}</b>; retakes get a different set when the pool allows it. in the style of the PL-300 exam (single choice, multiple choice, Yes/No, drop-down, drag-and-drop matching, build-list ordering and case studies).</p>
     <ul><li>Pass mark: <b>${p.passPct}%</b> — passing unlocks ${unlocks}.</li>
       <li>A question counts only if <b>all</b> of its parts are correct.</li>
       <li>You can mark questions for review and use the question list at any time.</li>
-      <li>${fin?'This exam is <b>timed</b> (at least 45 minutes; the timer is shown at the top). The timer keeps running if you leave the page. Some questions belong to a <b>case study</b> scenario that is shown above the question.':'No time limit. Correct answers and explanations appear after you submit.'}</li>
+      <li>${mock?'This full mock is timed for <b>100 minutes</b>, contains 50 questions and one case study, and reports a scaled score out of 1000.':fin?'This exam is <b>timed</b> (at least 45 minutes; the timer is shown at the top). The timer keeps running if you leave the page. Some questions belong to a <b>case study</b> scenario that is shown above the question.':'No time limit. Correct answers and explanations appear after you submit.'}</li>
       <li>You can retake the exam as many times as you need.</li></ul>
     <p class="disc">Unofficial study material, not affiliated with or endorsed by Microsoft. These are original practice questions written from Microsoft Learn documentation; they are <b>not</b> real exam questions. For the official experience take Microsoft's free <a href="https://learn.microsoft.com/en-us/credentials/certifications/exams/pl-300/practice/assessment?assessment-type=practice&amp;assessmentId=48" target="_blank" rel="noopener">Practice Assessment for PL-300</a>.</p></div>
     <div class="xfoot"><a class="btn sec" href="#/dashboard">Cancel</a><div class="sp"><button class="btn" id="start">Start exam</button></div></div></div></div>`);
@@ -524,7 +529,7 @@ function xQuestion(){
     body=`<div class="qtext">${q.text}</div><div class="qins">${esc(q.ins||'Drag the appropriate values to the correct targets. Each value may be used once, more than once, or not at all.')}</div><div class="dragcols"><div><h3>Values</h3>${q.values.map(o=>`<div class="dragitem ${E.selected===o.k?'selected':''}" draggable="true" data-drag="${o.k}" data-value="${o.k}">${esc(o.t)}</div>`).join('')}</div><div><h3>Answer area</h3>${q.targets.map((t,i)=>`<div class="dropslot" data-slot="${i}">${t}<div>${chosen[i]==null?'Tap a value, then tap here':`<b>${esc(values[chosen[i]])}</b><button data-clear="${i}" aria-label="Clear target">×</button>`}</div></div>`).join('')}</div></div>`;
   }
   app.innerHTML=`<div class="exam-shell"><div class="xcard">${xHead(examHead(E.exam))}
-    <div class="xbody"><div class="qno"><span class="tag">${partLbl(q.part)}</span>
+    <div class="xbody"><div class="qno"><span class="tag">${partLbl(q.part)}</span>${q.extra?'<span class="extra-badge">EXTRA</span>':''}
       <label class="flag"><input type="checkbox" id="flag" ${E.flag.has(q.id)?'checked':''}> Mark for review</label></div>${E.cases&&q.caseId&&E.cases[q.caseId]?caseHtml(E.cases[q.caseId]):''}${body}</div>
     <div class="xfoot"><button class="btn sec" id="prev" ${E.idx===0?'disabled':''}>◀ Previous</button>
       <button class="btn sec" id="next">${E.idx===n-1?'Review ▶':'Next ▶'}</button>
@@ -615,7 +620,7 @@ function fmtAns(q,a){
 const correctOf=q=>q.type==='dropdown'?q.dd.map(d=>d.ans):q.ans;
 
 function renderResult(r,justSubmitted){
-  const fin=isFin(r.exam), expired=r.status==='expired', me=exInfo(r.exam);
+  const fin=isFin(r.exam), mock=r.exam===200, expired=r.status==='expired', me=exInfo(r.exam);
   const parts=[...new Set(r.questions.map(q=>q.part))];
   const bars=fin?parts.map(p=>{const qs=r.questions.filter(q=>q.part===p),c=qs.filter(q=>q.ok).length,pp=Math.round(c/qs.length*100),x=exInfo(p);
     return `<div class="pb"><span>${partLbl(p)}: ${esc(x?x.title:'')}</span><div class="tr"><i style="width:${pp}%;background:${pp>=r.passPct?'var(--green)':'var(--red)'}"></i></div><b>${c}/${qs.length}</b></div>`}).join(''):'';
@@ -623,21 +628,21 @@ function renderResult(r,justSubmitted){
   const nxText=!nx?'':nx.kind==='final'?`Take the Learning path ${nx.section} final exam →`:nx.local===1?`Start Learning path ${nx.section}: ${(secInfo(nx.section)||{}).title} →`:`Continue to ${lbl(nx)} →`;
   const nxHref=!nx?'':nx.kind==='final'?`#/exam/${nx.exam}`:`#/part/${nx.exam}`;
   let cta='';
-  if(r.passed)cta=nx?`<a class="btn" href="${nxHref}">${esc(nxText)}</a>`:'<span>🎉 You completed the whole programme.</span>';
-  else if(!expired)cta=`${fin?'':`<a class="btn" href="#/part/${r.exam}">Review ${lbl(me)}</a>`}<a class="btn sec" href="#/exam/${r.exam}">Retake exam</a>`;
+  if(r.passed)cta=mock?'<a class="btn sec" href="#/exam/200">Retake mock exam</a>':nx?`<a class="btn" href="${nxHref}">${esc(nxText)}</a>`:'<span>🎉 You completed the whole programme.</span>';
+  else if(!expired)cta=`${fin||mock?'':`<a class="btn" href="#/part/${r.exam}">Review ${lbl(me)}</a>`}<a class="btn sec" href="#/exam/${r.exam}">Retake exam</a>`;
   else cta=`<a class="btn sec" href="#/exam/${r.exam}">Start a new attempt</a>`;
   const unlockMsg=r.nextExam?(()=>{const u=exInfo(r.nextExam);return u.kind==='final'?`The Learning path ${u.section} final exam is now unlocked.`:u.local===1?`Learning path ${u.section} (${(secInfo(u.section)||{}).title}) is now unlocked.`:`${lbl(u)} is now unlocked.`})():'';
   view(`<div class="exam-shell"><div class="xcard"><div class="xhead"><span class="ttl">${examHead(r.exam)} · Results</span><span class="sp">${fmtDate(r.submittedAt)}</span></div>
     <div class="xbody">
       ${expired?'<div class="err">Time expired before you submitted, so this attempt scored 0.</div>':''}
-      <div class="score"><div class="big">${r.pct}%</div><div><span class="pill ${r.passed?'ok':'bad'}" style="font-size:14px;padding:4px 14px">${r.passed?'PASS':'NOT YET'}</span>
-        <p style="margin:8px 0 0">${r.correct} of ${r.total} questions correct · pass mark ${r.passPct}%</p></div></div>
+      <div class="score"><div class="big">${mock?r.scaledScore:r.pct+('%')}</div><div><span class="pill ${r.passed?'ok':'bad'}" style="font-size:14px;padding:4px 14px">${r.passed?'PASS':'NOT YET'}</span>
+        <p style="margin:8px 0 0">${r.correct} of ${r.total} questions correct · pass mark ${mock?'700/1000':r.passPct+'%'}</p></div></div>
       ${unlockMsg&&justSubmitted?`<div class="fb ok"><b>${unlockMsg}</b></div>`:''}
-      ${!r.passed&&!expired?`<div class="fb bad"><b>You need ${r.passPct}% to continue.</b> Review the questions below, re-read the study material, and try again.</div>`:''}
-      ${bars?`<h3>Performance by part</h3>${bars}`:''}
+      ${!r.passed&&!expired?`<div class="fb bad"><b>${mock?'Aim for 700/1000 to pass the mock.':`You need ${r.passPct}% to continue.`}</b> Review the questions below, re-read the study material, and try again.</div>`:''}
+      ${mock?`<h3>Performance by skill area</h3>${r.breakdown.map(b=>`<div class="pb"><span>${esc((secInfo(b.section)||{}).title||'Path '+b.section)}</span><b>${b.correct}/${b.total} (${b.pct}%)</b></div>`).join('')}`:''}${bars?`<h3>Performance by part</h3>${bars}`:''}
       <div class="row" style="margin:18px 0">${cta}<a class="btn sec" href="#/dashboard">My progress</a></div>
       <h3 style="margin-top:22px">Question review</h3>
-      ${r.questions.map((q,i)=>`<details class="rv" ${q.ok?'':'open'}><summary><span class="st ${q.ok?'ok':'bad'}">${q.ok?'Correct':q.userAnswer==null?'Unanswered':'Incorrect'}</span><span>Question ${i+1} · ${partLbl(q.part)}</span></summary>
+      ${r.questions.map((q,i)=>`<details class="rv" ${q.ok?'':'open'}><summary><span class="st ${q.ok?'ok':'bad'}">${q.ok?'Correct':q.userAnswer==null?'Unanswered':'Incorrect'}</span><span>Question ${i+1} · ${partLbl(q.part)} ${q.extra?'<span class="extra-badge">EXTRA</span>':''}</span></summary>
         <div class="in">${q.caseId&&(r.cases||[]).find(c=>c.id===q.caseId)?caseHtml(r.cases.find(c=>c.id===q.caseId)):""}<div class="qtext" style="margin-top:12px">${q.text}</div>${q.ins?`<p><b>${q.ins}</b></p>`:''}
         <p style="margin-bottom:2px"><b>Your answer:</b></p>${fmtAns(q,q.userAnswer)}
         ${q.ok?'':`<p style="margin:12px 0 2px"><b>Correct answer:</b></p>${fmtAns(q,correctOf(q))}`}
@@ -728,7 +733,7 @@ async function route(){
   if(!a||a==='login'||a==='register'){location.replace('#/dashboard');return}
   try{
     if(a==='dashboard')await viewDashboard();
-    else if(a==='part')await viewPart(+b||1,parts[2]===undefined?0:+parts[2]);
+    else if(a==='part')await viewPart(+b||1,parts[2]?.startsWith('x')?0:parts[2]===undefined?0:+parts[2],parts[2]?.startsWith('x')?+parts[2].slice(1):null);
     else if(a==='exam'){if(E&&E.exam===+b){if(E.deadline)timer=setInterval(tick,1000);xRender()}else await viewExamLobby(+b)}
     else if(a==='result')await viewResult(+b);
     else if(a==='admin'){

@@ -20,7 +20,7 @@ function client() {
   };
 }
 const correctFor = (q) => q.type === 'dropdown' ? q.dd.map((d) => d.ans) : q.ans;
-const deck = (id) => id >= 100 ? QUESTIONS.filter((q) => sectionOfPart(q.part) === id - 100) : QUESTIONS.filter((q) => q.part === id && !q.finalOnly);
+const deck = (id) => id === 200 ? QUESTIONS.filter(q => sectionOfPart(q.part) >= 2) : id >= 100 ? QUESTIONS.filter((q) => sectionOfPart(q.part) === id - 100) : QUESTIONS.filter((q) => q.part === id && !q.finalOnly);
 
 // start + submit an exam with all-correct (or all-empty) answers
 async function take(c, id, perfect = true) {
@@ -28,7 +28,7 @@ async function take(c, id, perfect = true) {
   if (st.s !== 200) return { start: st };
   ok(st.d.questions.every((q) => !JSON.stringify(q).includes('"ans"')), `exam ${id} exposes no answers`);
   const answers = {};
-  if (perfect) deck(id).forEach((q) => answers[q.id] = correctFor(q));
+  if (perfect) st.d.questions.forEach((shown) => { const q = QUESTIONS.find(x => x.id === shown.id); const original = correctFor(q); if (['single','multi'].includes(q.type)) { const indices = q.opts.map((o,i) => shown.opts.indexOf(o)); answers[q.id] = q.type === 'single' ? indices[original] : original.map(i => indices[i]); } else answers[q.id] = original; });
   const sub = await c(`/attempts/${st.d.attemptId}/submit`, 'POST', { answers });
   return { start: st, sub };
 }
@@ -37,7 +37,7 @@ const stamp = Date.now();
 const admin = client(), u1 = client(), anon = client(), other = client();
 
 /* ---------- structure ---------- */
-ok(EXAMS.length === 27 && PARTS.length === 22 && SECTIONS.length === 5, `course has ${PARTS.length} modules and ${SECTIONS.length} finals`);
+ok(EXAMS.length === 28 && PARTS.length === 22 && SECTIONS.length === 5, `course has ${PARTS.length} modules and ${SECTIONS.length} finals`);
 ok(EXAMS.every((e) => deck(e.id).length > 0), 'every exam has questions');
 
 /* ---------- accounts ---------- */
@@ -53,9 +53,11 @@ r = await u1('/register', 'POST', { name: 'Dup', email, password: 'StudentPass1'
 r = await u1('/progress');
 ok(r.d.exams.length === EXAMS.length && r.d.sections.length === SECTIONS.length, `progress lists ${EXAMS.length} exams`);
 ok(r.d.exams.filter((x) => x.unlocked).map((x) => x.exam).join() === '1', 'only Part 1.1 unlocked initially');
+r = await u1('/extra/5/0'); ok(r.s === 403, 'locked extra blocked');
 r = await u1('/content/2'); ok(r.s === 403, 'Part 1.2 content blocked');
 r = await u1('/content/1'); ok(r.s === 200 && r.d.units.length > 0 && r.d.minutes > 0, 'Module 1.1 content served');
 r = await u1('/learn/1/0'); ok(r.s === 200 && r.d.title?.length > 0 && r.d.html?.length > 0, 'Part 1.1 Microsoft Learn page served');
+r = await u1('/extra/5/999'); ok(r.s === 404, 'bad extra index blocked');
 r = await u1('/learn/1/999'); ok(r.s === 404, 'unknown Learn page index → 404');
 r = await u1('/learn/2/0'); ok(r.s === 403, 'locked part Microsoft Learn page blocked');
 const secondPathFirst = PARTS.find(x=>x.section===2).g;
@@ -72,14 +74,15 @@ const leak = JSON.stringify(t.start.d); ok(!leak.includes('"ans"') && !leak.incl
 
 t = await take(u1, 1); ok(t.sub.d.pct === 100 && t.sub.d.passed && t.sub.d.nextExam === 2, 'perfect Part 1.1 unlocks Part 1.2');
 r = await u1('/content/3'); ok(r.s === 403, 'Part 1.3 still locked');
+r = await u1('/exams/200/start', 'POST'); ok(r.s === 403, 'mock locked before all five finals pass');
 const firstPathLast = PARTS.filter(x=>x.section===1).at(-1).g;
 for (let g = 2; g < firstPathLast; g++) { t = await take(u1, g); ok(t.sub.d.passed && t.sub.d.nextExam === g + 1, `passing part ${g} unlocks part ${g + 1}`); }
 r = await u1('/exams/101/start', 'POST'); ok(r.s === 403, 'Section 1 final locked until all modules passed');
 t = await take(u1, firstPathLast); ok(t.sub.d.passed && t.sub.d.nextExam === 101, 'passing final module unlocks the Section 1 final');
 r = await u1('/content/'+secondPathFirst); ok(r.s === 403, 'Section 2 still locked after final module');
-t = await take(u1, 101, false); ok(!t.sub.d.passed && t.start.d.limitSeconds === Math.max(45, Math.ceil(deck(101).length * 1.25)) * 60, 'final is timed (>= 45 min) and can fail');
+t = await take(u1, 101, false); ok(!t.sub.d.passed && t.start.d.limitSeconds === Math.max(45, Math.ceil(Math.min(20, deck(101).length) * 1.25)) * 60, 'final is timed (>= 45 min) and can fail');
 r = await u1('/content/'+secondPathFirst); ok(r.s === 403, 'Section 2 locked after failing the final');
-t = await take(u1, 101); ok(t.sub.d.passed && t.sub.d.nextExam === secondPathFirst && t.sub.d.total === deck(101).length, 'passing the final unlocks Section 2');
+t = await take(u1, 101); ok(t.sub.d.passed && t.sub.d.nextExam === secondPathFirst && t.sub.d.total === Math.min(20, deck(101).length), 'passing the final unlocks Section 2');
 
 /* ---------- later sections: each needs the previous section's final ---------- */
 // walk sections in order: section 1's final already passed above, so section 2 is open
@@ -92,17 +95,20 @@ for (const sec of SECTIONS.slice(1)) {
   if (after) { r = await u1('/content/' + after.g); ok(r.s === 403, `Section ${sec.id + 1} still locked before the Section ${sec.id} final`); }
   t = await take(u1, finalId(sec.id));
   const last = SECTIONS[SECTIONS.length - 1].id === sec.id;
-  ok(t.sub.d.passed && t.sub.d.total === deck(finalId(sec.id)).length, `Section ${sec.id} final passed (${t.sub.d.total} questions)`);
-  ok(last ? t.sub.d.nextExam == null : t.sub.d.nextExam === PARTS.find((p) => p.section === sec.id + 1).g, last ? 'last final ends the programme' : `Section ${sec.id + 1} unlocked by the final`);
+  ok(t.sub.d.passed && t.sub.d.total === Math.min(20, deck(finalId(sec.id)).length), `Section ${sec.id} final passed (${t.sub.d.total} questions)`);
+  ok(last ? t.sub.d.nextExam === 200 : t.sub.d.nextExam === PARTS.find((p) => p.section === sec.id + 1).g, last ? 'last final ends the programme' : `Section ${sec.id + 1} unlocked by the final`);
 }
 for (const p of PARTS) { r = await u1('/content/' + p.g); if (r.s !== 200 || r.d.units.length !== p.units.length) ok(false, 'content ' + p.g); }
 ok(true, 'all parts are served once unlocked');
-r = await u1('/progress'); ok(r.d.exams.every((x) => x.passed && x.unlocked), 'dashboard shows everything passed');
+for (const p of PARTS) for (let i=0; i<p.extras.length; i++) { const ex=await admin(`/extra/${p.g}/${i}`); ok(ex.s===200 && ex.d.html?.length>100 && !/<img[^>]+src=["'](?!https?:)/i.test(ex.d.html), `extra ${p.g}/${i} has text and absolute images`); }
+r = await u1('/progress'); ok(r.d.exams.every((x) => x.kind === 'mock' ? x.unlocked : x.passed && x.unlocked), 'dashboard shows finals passed and mock unlocked');
+t = await take(u1, 200); ok(t.start.d.questions.length === 50 && t.start.d.limitSeconds === 6000 && t.sub.d.scaledScore === 1000 && t.sub.d.breakdown.length === 4, 'mock has 50 questions, 100 minutes, scaled score and area breakdown');
+const seen = new Set(); for (let i=0;i<5;i++) { const attempt=await take(u1,5); seen.add(attempt.start.d.questions.map(q=>q.id).sort().join(',')); } ok(seen.size>1,'module retakes draw different sets from larger pool');
 
 /* ---------- tampering / isolation ---------- */
 await other('/register', 'POST', { name: 'Other', email: `o${stamp}@example.com`, password: 'OtherPass12' });
 r = await other('/exams/1/start', 'POST'); const a3 = r.d;
-r = await other(`/attempts/${a3.attemptId}/submit`, 'POST', { answers: { 1: 'x', 2: { a: 1 }, 3: [99], 4: [true, true, true] } });
+r = await other(`/attempts/${a3.attemptId}/submit`, 'POST', { answers: Object.fromEntries(a3.questions.map(q => [q.id, 'x'])) });
 ok(r.s === 200 && r.d.pct === 0, 'garbage answers just score 0');
 r = await u1(`/attempts/${a3.attemptId}`); ok(r.s === 404, "user cannot read another user's attempt");
 r = await u1('/logout', 'POST', {}, { Origin: 'https://evil.example' }); ok(r.s === 403, 'cross-origin POST blocked');

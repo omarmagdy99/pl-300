@@ -1,4 +1,4 @@
-import { QUESTIONS, CASES } from './questions.js';
+﻿import { QUESTIONS, CASES } from './questions.js';
 import { SECTIONS, PARTS, EXAMS, finalId, sectionOfPart } from './course.js';
 import { verifyGoogleIdToken, TokenError } from './google.js';
 
@@ -6,6 +6,9 @@ import { verifyGoogleIdToken, TokenError } from './google.js';
 /* constants                                                           */
 /* ------------------------------------------------------------------ */
 const PASS_PCT = 70;
+const EXAM_SIZE_MODULE = 6;
+const EXAM_SIZE_FINAL = 20;
+const MOCK_QUOTAS = { 2: 14, 3: 14, 4: 14, 5: 8 };
 const MIN_FINAL_MINUTES = 45; // a section final gets at least 45 minutes, or 1.25 min per question
 const FINAL_GRACE = 60;
 const SESSION_SECONDS = 30 * 24 * 3600;
@@ -108,10 +111,10 @@ function shuffledValues(items, q, attemptId) {
 
 // What the browser may see BEFORE submitting: no answers, no explanations.
 function clientQuestion(q, attemptId) {
-  const base = { id: q.id, part: q.part, type: q.type, text: q.text, ins: q.ins || null, caseId: q.caseId || null };
+  const base = { id: q.id, part: q.part, type: q.type, text: q.text, ins: q.ins || null, caseId: q.caseId || null, extra: !!q.extra };
   switch (q.type) {
-    case 'single': return { ...base, opts: q.opts };
-    case 'multi': return { ...base, opts: q.opts, pick: q.ans.length };
+    case 'single': return { ...base, opts: shuffledValues(q.opts, q, attemptId).map(x => x.t) };
+    case 'multi': return { ...base, opts: shuffledValues(q.opts, q, attemptId).map(x => x.t), pick: q.ans.length };
     case 'yesno': return { ...base, st: q.st };
     case 'dropdown': return { ...base, tpl: q.tpl, dd: q.dd.map((d) => ({ opts: d.opts })) };
     case 'order': return { ...base, order: shuffledValues(q.items, q, attemptId) };
@@ -121,7 +124,12 @@ function clientQuestion(q, attemptId) {
 
 function isInt(v) { return Number.isInteger(v); }
 
-function grade(q, a) {
+function grade(q, a, attemptId) {
+  if ((q.type === 'single' || q.type === 'multi') && attemptId != null) {
+    const order = shuffledValues(q.opts, q, attemptId);
+    if (q.type === 'single' && isInt(a)) a = order[a]?.k;
+    if (q.type === 'multi' && Array.isArray(a)) a = a.map(i => order[i]?.k);
+  }
   if (a === undefined || a === null) return false;
   switch (q.type) {
     case 'single':
@@ -142,13 +150,62 @@ function grade(q, a) {
 }
 
 const EXAM_BY_ID = new Map(EXAMS.map((e) => [e.id, e]));
-const isFinal = (id) => !!EXAM_BY_ID.get(id) && EXAM_BY_ID.get(id).kind === 'final';
+const isTimed = (id) => ['final', 'mock'].includes(EXAM_BY_ID.get(id)?.kind);
 function deckFor(id) {
   const e = EXAM_BY_ID.get(id);
   if (!e) return [];
-  return e.kind === 'final'
-    ? QUESTIONS.filter((q) => sectionOfPart(q.part) === e.section)
-    : QUESTIONS.filter((q) => q.part === id && !q.finalOnly);
+  return e.kind === 'mock' ? QUESTIONS.filter(q => sectionOfPart(q.part) >= 2)
+    : e.kind === 'final' ? QUESTIONS.filter(q => sectionOfPart(q.part) === e.section)
+    : QUESTIONS.filter(q => q.part === id && !q.finalOnly);
+}
+
+function randomize(items) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const bytes = crypto.getRandomValues(new Uint32Array(1));
+    const j = bytes[0] % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+function variedDraw(pool, count) {
+  const rest = randomize(pool), out = [];
+  const take = pred => { const i = rest.findIndex(pred); if (i >= 0) out.push(rest.splice(i, 1)[0]); };
+  if (count >= 3) {
+    take(q => ['match', 'order', 'dropdown'].includes(q.type));
+    while (out.length < Math.min(3, count)) {
+      const before = out.length;
+      take(q => !out.some(x => x.type === q.type));
+      if (out.length === before) break;
+    }
+  }
+  return out.concat(rest.slice(0, Math.max(0, count - out.length)));
+}
+function drawDeck(exam) {
+  const e = EXAM_BY_ID.get(exam), pool = deckFor(exam);
+  if (e.kind === 'part') return variedDraw(pool, Math.min(EXAM_SIZE_MODULE, pool.length));
+  if (e.kind === 'final') {
+    const groups = [...new Set(pool.map(q => q.caseId).filter(Boolean))];
+    const chosen = groups.length ? randomize(groups)[0] : null;
+    const cases = chosen ? pool.filter(q => q.caseId === chosen) : [];
+    return variedDraw(pool.filter(q => !q.caseId), Math.max(0, EXAM_SIZE_FINAL - cases.length)).concat(cases);
+  }
+  const groups = [...new Set(pool.map(q => q.caseId).filter(Boolean))];
+  const chosen = groups.length ? randomize(groups)[0] : null;
+  const caseQuestions = chosen ? pool.filter(q => q.caseId === chosen) : [];
+  const out = [];
+  for (const [section, quota] of Object.entries(MOCK_QUOTAS)) {
+    const candidates = pool.filter(q => sectionOfPart(q.part) === +section && !q.caseId);
+    const reserved = caseQuestions.filter(q => sectionOfPart(q.part) === +section).length;
+    out.push(...variedDraw(candidates, Math.max(0, quota - reserved)));
+  }
+  return randomize(out).concat(caseQuestions);
+}
+function storedDeck(att) {
+  const pool = deckFor(att.exam);
+  if (!att.drawn_ids) return pool; // attempts made before migration 0004
+  const byId = new Map(pool.map(q => [q.id, q]));
+  return JSON.parse(att.drawn_ids).map(id => byId.get(id)).filter(Boolean);
 }
 
 // Case-study scenarios referenced by a deck (shown to the candidate with the questions).
@@ -286,10 +343,11 @@ async function logout({ env, request, url }) {
 /* progress & gating                                                   */
 /* ------------------------------------------------------------------ */
 function finalSeconds(id) {
-  return Math.max(MIN_FINAL_MINUTES, Math.ceil(deckFor(id).length * 1.25)) * 60;
+  return id === 200 ? 6000 : Math.max(MIN_FINAL_MINUTES, Math.ceil(Math.min(EXAM_SIZE_FINAL, deckFor(id).length) * 1.25)) * 60;
 }
 
 function lockMessage(e) {
+  if (e.kind === 'mock') return 'Pass all five learning path finals to unlock the full mock exam.';
   if (e.kind === 'final') return 'Pass all module exams in this learning path to unlock its final exam.';
   if (e.local === 1) return `Pass the final exam of Learning path ${e.section - 1} (${PASS_PCT}%) to unlock this path.`;
   return `Pass the Module ${e.section}.${e.local - 1} exam (${PASS_PCT}%) to unlock this module.`;
@@ -298,6 +356,7 @@ function lockMessage(e) {
 // Gating rule: a part needs the previous part to be passed; the first part of a later
 // section needs the previous section's final exam; a final needs all parts of its section.
 function earnedUnlock(e, passed) {
+  if (e.kind === 'mock') return SECTIONS.every(s => passed(finalId(s.id)));
   if (e.kind === 'final') return PARTS.filter((p) => p.section === e.section).every((p) => passed(p.g));
   if (e.id === 1) return true;
   if (e.local === 1) return passed(finalId(e.section - 1));
@@ -318,7 +377,8 @@ async function computeProgress(env, userId, isAdmin) {
     const s = byExam.get(e.id);
     return {
       exam: e.id, kind: e.kind, section: e.section, local: e.local, title: e.title, minutes: e.minutes,
-      questions: deckFor(e.id).length,
+      questions: e.kind === 'mock' ? 50 : Math.min(e.kind === 'part' ? EXAM_SIZE_MODULE : EXAM_SIZE_FINAL, deckFor(e.id).length),
+      pool: deckFor(e.id).length,
       unlocked: isAdmin || earnedUnlock(e, passed) || overrides.has(e.id),
       overridden: overrides.has(e.id),
       passed: passed(e.id),
@@ -345,7 +405,7 @@ async function content({ env, user, params }) {
   const p = (await computeProgress(env, user.id, user.role === 'admin')).find((x) => x.exam === n);
   if (!p.unlocked) throw new HttpError(403, lockMessage(p));
   const module = PARTS[n - 1];
-  return json({ part: n, section: p.section, local: p.local, title: p.title, minutes: module.minutes, url: module.url, units: module.units.map(({ title, minutes, url, kind }) => ({ title, minutes, url, kind })) });
+  return json({ part: n, section: p.section, local: p.local, title: p.title, minutes: module.minutes, url: module.url, extras: module.extras, units: module.units.map(({ title, minutes, url, kind }) => ({ title, minutes, url, kind })) });
 }
 
 const LEARN_ERROR = 'Could not load the Microsoft Learn page right now.';
@@ -434,6 +494,35 @@ async function learn({ env, user, params }) {
   }
 }
 
+async function extra({ env, user, params }) {
+  const n = +params[0], i = +params[1], entry = PARTS[n - 1]?.extras[i];
+  if (!entry) throw new HttpError(404, 'Not found.');
+  const p = (await computeProgress(env, user.id, user.role === 'admin')).find(x => x.exam === n);
+  if (!p.unlocked) throw new HttpError(403, lockMessage(p));
+  const cache = caches.default;
+  const key = new Request(`https://pl300-extra-cache.local/v1/${encodeURIComponent(entry.url)}`);
+  const cached = await cache.match(key);
+  if (cached) return json(await cached.json());
+  try {
+    const response = await fetch(entry.url, { cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (!response.ok) throw new Error(`Learn returned ${response.status}`);
+    const page = await response.text();
+    const divs = [...page.matchAll(/<div\b(?=[^>]*\bclass=["']content["'])[^>]*>/gi)];
+    if (divs.length < 2) throw new Error('Documentation article markers missing');
+    const titleBlock = articleBody(page, /<div\b(?=[^>]*\bclass=["']content["'])[^>]*>/i)?.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    const body = articleBody(page.slice(divs[1].index), /<div\b(?=[^>]*\bclass=["']content["'])[^>]*>/i);
+    if (!titleBlock || !body) throw new Error('Documentation article empty');
+    const title = titleBlock[1].replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+    const data = { title, url: entry.url, skill: entry.skill, html: await sanitizeLearn(body, entry.url) };
+    if (!data.html.trim()) throw new Error('Empty documentation article');
+    await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }));
+    return json(data);
+  } catch (e) {
+    console.error('Extra load failed', entry.url, e);
+    throw new HttpError(502, LEARN_ERROR);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* exams                                                               */
 /* ------------------------------------------------------------------ */
@@ -442,18 +531,19 @@ async function startExam({ env, user, params }) {
   if (!EXAM_BY_ID.has(exam)) throw new HttpError(404, 'Not found.');
   const p = (await computeProgress(env, user.id, user.role === 'admin')).find((x) => x.exam === exam);
   if (!p.unlocked) throw new HttpError(403, lockMessage(p));
-  const timed = isFinal(exam);
+  const timed = isTimed(exam);
 
   let att = await env.DB.prepare(
-    `SELECT id, started_at FROM attempts WHERE user_id = ?1 AND exam = ?2 AND status = 'in_progress'
+    `SELECT id, exam, started_at, drawn_ids FROM attempts WHERE user_id = ?1 AND exam = ?2 AND status = 'in_progress'
       ORDER BY id DESC LIMIT 1`).bind(user.id, exam).first();
   if (att && timed && att.started_at + finalSeconds(exam) + FINAL_GRACE < now()) {
     await env.DB.prepare(`UPDATE attempts SET status = 'expired' WHERE id = ?1`).bind(att.id).run();
     att = null;
   }
   if (!att) {
-    att = await env.DB.prepare('INSERT INTO attempts(user_id, exam, started_at) VALUES (?1, ?2, ?3) RETURNING id, started_at')
-      .bind(user.id, exam, now()).first();
+    const drawn = drawDeck(exam);
+    att = await env.DB.prepare('INSERT INTO attempts(user_id, exam, started_at, drawn_ids) VALUES (?1, ?2, ?3, ?4) RETURNING id, exam, started_at, drawn_ids')
+      .bind(user.id, exam, now(), JSON.stringify(drawn.map(q => q.id))).first();
   }
   return json({
     attemptId: att.id,
@@ -462,16 +552,29 @@ async function startExam({ env, user, params }) {
     limitSeconds: timed ? finalSeconds(exam) : null,
     remainingSeconds: timed ? Math.max(0, att.started_at + finalSeconds(exam) - now()) : null,
     passPct: PASS_PCT,
-    cases: casesFor(deckFor(exam)),
-    questions: deckFor(exam).map((q) => clientQuestion(q, att.id)),
+    cases: casesFor(storedDeck(att)),
+    questions: storedDeck(att).map((q) => clientQuestion(q, att.id)),
   });
 }
 
+function decodeAnswer(q, answer, attemptId) {
+  if (answer == null || !['single', 'multi'].includes(q.type)) return answer ?? null;
+  const order = shuffledValues(q.opts, q, attemptId);
+  return q.type === 'single' ? order[answer]?.k ?? null : Array.isArray(answer) ? answer.map(i => order[i]?.k) : null;
+}
+
 function resultPayload(att, deck, answers) {
+  const breakdown = att.exam === 200 ? Object.entries(MOCK_QUOTAS).map(([section, target]) => {
+    const qs = deck.filter(q => sectionOfPart(q.part) === +section);
+    const correct = qs.filter(q => grade(q, answers[q.id], att.id)).length;
+    return { section: +section, correct, total: qs.length, pct: qs.length ? Math.round(100 * correct / qs.length) : 0 };
+  }) : null;
   return {
     attemptId: att.id,
     exam: att.exam,
     pct: att.pct,
+    scaledScore: att.exam === 200 ? Math.round(1000 * att.correct / att.total) : null,
+    breakdown,
     correct: att.correct,
     total: att.total,
     passed: !!att.passed,
@@ -480,7 +583,7 @@ function resultPayload(att, deck, answers) {
     submittedAt: att.submitted_at,
     cases: casesFor(deck),
     // After submission the full question (answers + explanation) is revealed.
-    questions: deck.map((q) => ({ ...q, userAnswer: answers[q.id] ?? null, ok: grade(q, answers[q.id]) })),
+    questions: deck.map((q) => ({ ...q, userAnswer: decodeAnswer(q, answers[q.id], att.id), ok: grade(q, answers[q.id], att.id) })),
   };
 }
 
@@ -491,19 +594,20 @@ async function submitAttempt({ env, user, params, request }) {
   if (att.status !== 'in_progress') throw new HttpError(409, 'This attempt was already submitted.');
   const body = await readBody(request);
   let answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
-  const deck = deckFor(att.exam);
+  const deck = storedDeck(att);
   const isAdmin = user.role === 'admin';
   const before = await computeProgress(env, user.id, isAdmin);
 
   let status = 'submitted';
-  if (isFinal(att.exam) && att.started_at + finalSeconds(att.exam) + FINAL_GRACE < now()) {
+  if (isTimed(att.exam) && att.started_at + finalSeconds(att.exam) + FINAL_GRACE < now()) {
     status = 'expired'; answers = {};
   }
-  const flags = deck.map((q) => (grade(q, answers[q.id]) ? 1 : 0));
+  const flags = deck.map((q) => (grade(q, answers[q.id], att.id) ? 1 : 0));
   const correct = flags.reduce((a, b) => a + b, 0);
   const total = deck.length;
   const pct = Math.round((correct / total) * 100);
   const passed = status === 'submitted' && pct >= PASS_PCT ? 1 : 0;
+  if (Object.keys(answers).some(id => !deck.some(q => String(q.id) === id))) throw bad('Answer includes a question outside this attempt.');
 
   const upd = await env.DB.prepare(
     `UPDATE attempts SET status = ?1, submitted_at = ?2, correct = ?3, total = ?4, pct = ?5, passed = ?6, answers = ?7
@@ -531,7 +635,7 @@ async function getAttempt({ env, user, params }) {
   const att = await env.DB.prepare('SELECT * FROM attempts WHERE id = ?1').bind(+params[0]).first();
   if (!att || (att.user_id !== user.id && user.role !== 'admin')) throw new HttpError(404, 'Attempt not found.');
   if (att.status === 'in_progress') throw bad('This attempt is still in progress.');
-  return json(resultPayload(att, deckFor(att.exam), att.answers ? JSON.parse(att.answers) : {}));
+  return json(resultPayload(att, storedDeck(att), att.answers ? JSON.parse(att.answers) : {}));
 }
 
 /* ------------------------------------------------------------------ */
@@ -588,7 +692,7 @@ async function adminUsers({ env }) {
        (SELECT COUNT(DISTINCT exam) FROM attempts a WHERE a.user_id = u.id AND a.status = 'submitted' AND a.passed = 1 AND a.exam < 100) AS parts_passed,
        (SELECT COUNT(*) FROM attempts a WHERE a.user_id = u.id AND a.status = 'submitted') AS attempts,
        (SELECT MAX(submitted_at) FROM attempts a WHERE a.user_id = u.id AND a.status = 'submitted') AS last_attempt,
-       (SELECT COUNT(DISTINCT exam) FROM attempts a WHERE a.user_id = u.id AND a.status = 'submitted' AND a.passed = 1 AND a.exam >= 100) AS finals_passed
+       (SELECT COUNT(DISTINCT exam) FROM attempts a WHERE a.user_id = u.id AND a.status = 'submitted' AND a.passed = 1 AND a.exam >= 100 AND a.exam < 200) AS finals_passed
        FROM users u ORDER BY u.created_at DESC LIMIT 1000`).all()).results;
   return json({ users: rows });
 }
@@ -671,6 +775,7 @@ const ROUTES = [
   ['GET', /^\/api\/progress$/, 'user', progress],
   ['GET', /^\/api\/content\/(\d+)$/, 'user', content],
   ['GET', /^\/api\/learn\/(\d+)\/(\d+)$/, 'user', learn],
+  ['GET', /^\/api\/extra\/(\d+)\/(\d+)$/, 'user', extra],
   ['POST', /^\/api\/exams\/(\d+)\/start$/, 'user', startExam],
   ['POST', /^\/api\/attempts\/(\d+)\/submit$/, 'user', submitAttempt],
   ['GET', /^\/api\/attempts\/(\d+)$/, 'user', getAttempt],
@@ -719,3 +824,5 @@ export default {
     }
   },
 };
+
+
