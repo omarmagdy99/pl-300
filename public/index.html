@@ -84,7 +84,7 @@ h2.sec{font-size:19px;font-weight:600;margin:26px 0 8px}
 .pill.ok{background:var(--green)}.pill.bad{background:var(--red)}.pill.na{background:#8a8886}
 
 /* study */
-.study{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:start}
+.study{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
 .side{background:var(--card);border:1px solid var(--border);position:sticky;top:72px}
 .side h3{margin:0;padding:14px 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
 .side a{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-left:4px solid transparent;border-bottom:1px solid var(--border);color:var(--text)}
@@ -114,6 +114,20 @@ pre.code .k{color:#569cd6}pre.code .s{color:#ce9178}pre.code .c{color:#6a9955}
 .check li:before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:700}
 .pager{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:30px;padding-top:18px;border-top:1px solid var(--border);flex-wrap:wrap}
 .lockmsg{font-size:13px;color:var(--muted)}
+.study-tabs,.learn-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.study-tabs button,.learn-tabs button{border:1px solid var(--border);background:#fff;color:var(--blue);padding:8px 12px;border-radius:3px;font-weight:600}
+.study-tabs button.on,.learn-tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.learn-tabs{margin-top:16px}
+.learn-tabs button{font-size:13px;padding:5px 10px}
+.learn-panel,.learn{min-width:0;max-width:100%;overflow-wrap:break-word}
+.learn-attribution{color:var(--muted);font-size:13px;margin:8px 0 20px}
+.learn img{max-width:100%;height:auto}
+.learn table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:12px 0}
+.learn th,.learn td{border:1px solid var(--border);padding:8px 10px;min-width:100px}
+.learn th{background:var(--bg)}
+.learn pre{max-width:100%;overflow-x:auto;background:var(--code);padding:14px 16px;font-size:13px}
+.learn pre code{padding:0}
+.study .screen{min-width:0}
 
 /* exam */
 .exam-shell{max-width:980px;margin:0 auto}
@@ -345,6 +359,22 @@ async function viewDashboard(){
 }
 
 /* ================= study ================= */
+const learnCache=new Map();
+async function showLearn(n,i,entry){
+  const panel=document.getElementById('learn-panel');
+  if(!panel)return;
+  const key=n+'/'+i;
+  panel.dataset.page=key;
+  panel.innerHTML='<p class="sub">Loading the official Microsoft Learn page…</p>';
+  try{
+    let data=learnCache.get(key);
+    if(!data){data=await api('/learn/'+key);learnCache.set(key,data)}
+    if(document.getElementById('learn-panel')!==panel||panel.dataset.page!==key)return;
+    panel.innerHTML=`<h1>${esc(data.title)}</h1><p class="learn-attribution">Official content from Microsoft Learn (© Microsoft, CC BY 4.0) · <a href="${esc(data.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a></p><article class="learn">${data.html}</article>`;
+  }catch(e){
+    if(document.getElementById('learn-panel')===panel&&panel.dataset.page===key)panel.innerHTML=`<p class="err">${esc(e.message)}</p><a href="${esc(entry.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a>`;
+  }
+}
 async function viewPart(n){
   view('<div class="spinner">Loading…</div>');
   const p=await api('/progress');state.prog=p;
@@ -361,7 +391,9 @@ async function viewPart(n){
     const idx=secParts.findIndex(x=>x.exam===n);
     const prev=idx>0?secParts[idx-1]:null, next=idx<secParts.length-1?secParts[idx+1]:null;
     const nextLocked=next?!next.unlocked:!fin.unlocked;
-    body=`<section class="screen">${c.html}
+    body=`<section class="screen"><div class="study-tabs"><button type="button" class="on" data-study="official">Microsoft Learn (official)</button><button type="button" data-study="summary">Our summary</button></div>
+      <div id="official-content"><div class="learn-tabs">${c.learn.map((entry,i)=>`<button type="button" data-learn="${i}" class="${i===0?'on':''}">${esc(entry.title)}</button>`).join('')}</div><div id="learn-panel" class="learn-panel"></div></div>
+      <div id="summary-content" hidden>${c.html}</div>
       <div class="pager">
         ${prev?`<a class="btn sec" href="#/part/${prev.exam}">← Previous</a>`:'<span class="btn sec off">← Previous</span>'}
         <div><a class="btn" href="#/exam/${n}">${cur.passed?'Retake':'Take'} the ${lbl(cur)} exam</a></div>
@@ -379,6 +411,26 @@ async function viewPart(n){
       `<a href="#/exam/${f.exam}" class="${f.passed?'ok':''} ${f.unlocked?'':'lk'}"><span class="n">${f.passed?'✓':f.unlocked?'🏁':'🔒'}</span><span>Section final exam</span></a>`;
   }).join('');
   view(`<div class="study"><aside class="side">${side}</aside><div>${body}</div></div>`);
+  if(cur.unlocked){
+    const screen=document.querySelector('.study .screen');
+    screen.querySelectorAll('[data-study]').forEach(button=>button.addEventListener('click',()=>{
+      screen.querySelectorAll('[data-study]').forEach(b=>b.classList.toggle('on',b===button));
+      const summary=button.dataset.study==='summary';
+      screen.querySelector('#official-content').hidden=summary;
+      screen.querySelector('#summary-content').hidden=!summary;
+    }));
+    screen.querySelectorAll('[data-learn]').forEach(button=>button.addEventListener('click',()=>{
+      screen.querySelectorAll('[data-learn]').forEach(b=>b.classList.toggle('on',b===button));
+      showLearn(n,+button.dataset.learn,c.learn[+button.dataset.learn]);
+    }));
+    // Learn's in-page "#anchor" links would hijack the hash router; scroll instead.
+    screen.querySelector('#learn-panel').addEventListener('click',e=>{
+      const a=e.target.closest('a[href^="#"]');if(!a)return;
+      e.preventDefault();
+      const t=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});
+    });
+    showLearn(n,0,c.learn[0]);
+  }
 }
 
 /* ================= exam runner ================= */

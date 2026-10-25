@@ -1,5 +1,6 @@
 import { QUESTIONS, CASES } from './questions.js';
 import { CONTENT } from './content.js';
+import { LEARN } from './learn.js';
 import { SECTIONS, PARTS, EXAMS, finalId, sectionOfPart } from './course.js';
 import { verifyGoogleIdToken, TokenError } from './google.js';
 
@@ -342,7 +343,89 @@ async function content({ env, user, params }) {
   if (!(n >= 1 && n <= PARTS.length)) throw new HttpError(404, 'Not found.');
   const p = (await computeProgress(env, user.id, user.role === 'admin')).find((x) => x.exam === n);
   if (!p.unlocked) throw new HttpError(403, lockMessage(p));
-  return json({ part: n, section: p.section, local: p.local, title: p.title, html: CONTENT[n - 1].html });
+  return json({ part: n, section: p.section, local: p.local, title: p.title, html: CONTENT[n - 1].html, learn: LEARN[n].map(({ title, url }) => ({ title, url })) });
+}
+
+const LEARN_ERROR = 'Could not load the Microsoft Learn page right now.';
+
+function articleBody(page) {
+  const starts = [...page.matchAll(/<div\b[^>]*\bclass\s*=\s*["']content["'][^>]*>/gi)];
+  if (starts.length < 2) return null;
+  const start = starts[1].index + starts[1][0].length;
+  const tags = /<\/?div\b[^>]*>/gi;
+  tags.lastIndex = start;
+  let depth = 1, tag;
+  while ((tag = tags.exec(page))) {
+    depth += /^<\/div/i.test(tag[0]) ? -1 : 1;
+    if (!depth) return page.slice(start, tag.index);
+  }
+  return null;
+}
+
+async function sanitizeLearn(fragment, url) {
+  const base = new URL(url);
+  const rewriter = new HTMLRewriter()
+    .on('script,style,noscript,iframe,object,embed,form,input,button,link,meta,template', {
+      element(e) { e.remove(); },
+    })
+    .on('*', { element(e) {
+      const cls = e.getAttribute('class') || '';
+      if (e.hasAttribute('hidden') || /(?:^|\s)display-none(?:\s|$)/i.test(cls)) { e.remove(); return; }
+      for (const [name, value] of [...e.attributes]) {
+        if (/^on/i.test(name)) e.removeAttribute(name);
+        if (name === 'href' || name === 'src') {
+          if (/^\s*javascript:/i.test(value)) { e.removeAttribute(name); continue; }
+          if (value && !value.startsWith('#')) {
+            try { e.setAttribute(name, new URL(value, base).href); } catch { e.removeAttribute(name); }
+          }
+        }
+        if (name === 'srcset') {
+          e.setAttribute(name, value.split(',').map((item) => {
+            const match = item.trim().match(/^(\S+)(.*)$/);
+            if (!match || /^javascript:/i.test(match[1])) return '';
+            try { return new URL(match[1], base).href + match[2]; } catch { return ''; }
+          }).filter(Boolean).join(', '));
+        }
+      }
+      if (e.tagName === 'a') {
+        const href = e.getAttribute('href');
+        if (href && !href.startsWith('#')) { e.setAttribute('target', '_blank'); e.setAttribute('rel', 'noopener'); }
+      }
+      if (e.tagName === 'img') e.setAttribute('loading', 'lazy');
+      if (e.tagName === 'div' && /(?:^|\s)(NOTE|TIP|IMPORTANT|WARNING|CAUTION)(?:\s|$)/i.test(cls)) {
+        const warning = /(?:^|\s)(WARNING|CAUTION)(?:\s|$)/i.test(cls);
+        e.setAttribute('class', `${cls} note${warning ? ' trap' : ''}`);
+      }
+    } });
+  return rewriter.transform(new Response(fragment, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })).text();
+}
+
+async function learn({ env, user, params }) {
+  const n = +params[0], i = +params[1];
+  const entry = LEARN[n]?.[i];
+  if (!entry) throw new HttpError(404, 'Not found.');
+  const p = (await computeProgress(env, user.id, user.role === 'admin')).find((x) => x.exam === n);
+  if (!p.unlocked) throw new HttpError(403, lockMessage(p));
+  const cache = caches.default;
+  const key = new Request(`https://pl300-learn-cache.local/${n}/${i}`);
+  const cached = await cache.match(key);
+  if (cached) return json(await cached.json());
+  try {
+    const response = await fetch(entry.url, { cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (!response.ok) throw new Error(`Learn returned ${response.status}`);
+    const page = await response.text();
+    const titleBlock = page.match(/<div\b[^>]*\bclass\s*=\s*["']content["'][^>]*>\s*<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    const body = articleBody(page);
+    if (!titleBlock || !body) throw new Error('Learn article markers missing');
+    const title = titleBlock[1].replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+    const data = { title, url: entry.url, html: await sanitizeLearn(body, entry.url) };
+    if (!data.title || !data.html.trim()) throw new Error('Empty Learn article');
+    await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }));
+    return json(data);
+  } catch (e) {
+    console.error('Learn load failed', entry.url, e);
+    throw new HttpError(502, LEARN_ERROR);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -581,6 +664,7 @@ const ROUTES = [
     json({ user: user ? publicUser(user) : null, googleClientId: env.GOOGLE_CLIENT_ID || null })],
   ['GET', /^\/api\/progress$/, 'user', progress],
   ['GET', /^\/api\/content\/(\d+)$/, 'user', content],
+  ['GET', /^\/api\/learn\/(\d+)\/(\d+)$/, 'user', learn],
   ['POST', /^\/api\/exams\/(\d+)\/start$/, 'user', startExam],
   ['POST', /^\/api\/attempts\/(\d+)\/submit$/, 'user', submitAttempt],
   ['GET', /^\/api\/attempts\/(\d+)$/, 'user', getAttempt],

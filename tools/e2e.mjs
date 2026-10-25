@@ -54,6 +54,9 @@ ok(r.d.exams.length === EXAMS.length && r.d.sections.length === SECTIONS.length,
 ok(r.d.exams.filter((x) => x.unlocked).map((x) => x.exam).join() === '1', 'only Part 1.1 unlocked initially');
 r = await u1('/content/2'); ok(r.s === 403, 'Part 1.2 content blocked');
 r = await u1('/content/1'); ok(r.s === 200 && r.d.html.length > 500, 'Part 1.1 content served');
+r = await u1('/learn/1/0'); ok(r.s === 200 && r.d.title?.length > 0 && r.d.html?.length > 0, 'Part 1.1 Microsoft Learn page served');
+r = await u1('/learn/1/99'); ok(r.s === 404, 'unknown Learn page index → 404');
+r = await u1('/learn/2/0'); ok(r.s === 403, 'locked part Microsoft Learn page blocked');
 r = await u1('/content/7'); ok(r.s === 403, 'Section 2 content blocked');
 r = await u1('/exams/2/start', 'POST'); ok(r.s === 403, 'Part 1.2 exam blocked');
 r = await u1('/exams/999/start', 'POST'); ok(r.s === 404, 'unknown exam id → 404');
