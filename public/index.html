@@ -114,11 +114,8 @@ pre.code .k{color:#569cd6}pre.code .s{color:#ce9178}pre.code .c{color:#6a9955}
 .check li:before{content:"✓";position:absolute;left:2px;color:var(--green);font-weight:700}
 .pager{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:30px;padding-top:18px;border-top:1px solid var(--border);flex-wrap:wrap}
 .lockmsg{font-size:13px;color:var(--muted)}
-.study-tabs,.learn-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
-.study-tabs button,.learn-tabs button{border:1px solid var(--border);background:#fff;color:var(--blue);padding:8px 12px;border-radius:3px;font-weight:600}
-.study-tabs button.on,.learn-tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
-.learn-tabs{margin-top:16px}
-.learn-tabs button{font-size:13px;padding:5px 10px}
+.side details{border-bottom:1px solid var(--border)}
+.side summary{cursor:pointer;padding:12px 8px;font-weight:600}
 .learn-panel,.learn{min-width:0;max-width:100%;overflow-wrap:break-word}
 .learn-attribution{color:var(--muted);font-size:13px;margin:8px 0 20px}
 .learn img{max-width:100%;height:auto}
@@ -192,6 +189,14 @@ details.rv .in{padding:4px 18px 16px;border-top:1px solid var(--border)}
 .case .cb h3{margin:12px 0 4px;font-size:14px}
 .src{margin-top:26px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
 .src ul{margin:6px 0 0;padding-left:20px}
+.unit-list{list-style:decimal;margin:20px 0;padding-left:34px;max-width:100%}
+.unit-list li{border-top:1px solid var(--border);padding:0 8px;overflow-wrap:anywhere}
+.unit-list li:last-child{border-bottom:1px solid var(--border)}
+.unit-list a{display:flex;justify-content:space-between;gap:16px;padding:12px 4px;color:var(--text)}
+.unit-list a.on{background:#e8f1fb;color:var(--blue);font-weight:600}
+.unit-list small,.side small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.unit-list a>span:last-child{white-space:nowrap;color:var(--muted);font-size:13px}
+.learn-panel{min-width:0;overflow-wrap:anywhere}.learn-panel img{max-width:100%;height:auto}
 
 /* admin */
 .subtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:18px}
@@ -241,6 +246,7 @@ const fmtDate=ts=>ts?new Date(ts*1000).toLocaleString('en-GB',{day:'2-digit',mon
 function ago(ts){if(!ts)return 'never';const s=Math.max(0,Math.floor(Date.now()/1000)-ts);
   if(s<90)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago'}
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const duration=m=>m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`;
 
 async function api(path,method='GET',body){
   const opt={method,credentials:'same-origin',headers:{}};
@@ -252,11 +258,11 @@ async function api(path,method='GET',body){
 }
 function go(h){if(location.hash===h)route();else location.hash=h}
 function view(html){app.innerHTML=html;window.scrollTo({top:0})}
-/* course helpers: exam ids are parts 1..18 and section finals 101..103 */
+/* course helpers: module exams are 1..22 and learning path finals are 101..105 */
 const exInfo=(id,p=state.prog)=>p&&p.exams?p.exams.find(x=>x.exam===id):null;
 const secInfo=(s,p=state.prog)=>p&&p.sections?p.sections.find(x=>x.id===s):null;
-const lbl=x=>x?(x.kind==='final'?`Section ${x.section} final`:`Part ${x.section}.${x.local}`):'';
-const fullTitle=x=>x?(x.kind==='final'?`Section ${x.section} final exam – ${(secInfo(x.section)||{}).title||''}`:`Part ${x.section}.${x.local} – ${x.title}`):'';
+const lbl=x=>x?(x.kind==='final'?`Learning path ${x.section} final`:`Module ${x.section}.${x.local}`):'';
+const fullTitle=x=>x?(x.kind==='final'?`Learning path ${x.section} final exam – ${(secInfo(x.section)||{}).title||''}`:`Module ${x.section}.${x.local} – ${x.title}`):'';
 const partLbl=g=>lbl(exInfo(g))||('Part '+g);
 const examLbl=id=>lbl(exInfo(id))||('Exam '+id);
 const firstOf=s=>(state.prog.exams.find(x=>x.section===s&&x.kind==='part'&&x.local===1)||{}).exam;
@@ -319,9 +325,9 @@ function chip(x){
   return '<span class="chip go">Ready</span>';
 }
 function lockText(x,p){
-  if(x.kind==='final')return 'Pass all six part exams of this section to unlock the final exam.';
-  if(x.local===1)return `Pass the Section ${x.section-1} final exam (${p.passPct}%) to unlock this section.`;
-  return `Pass the Part ${x.section}.${x.local-1} exam (${p.passPct}%) to unlock this part.`;
+  if(x.kind==='final')return 'Pass all module exams in this learning path to unlock the final exam.';
+  if(x.local===1)return `Pass the Learning path ${x.section-1} final exam (${p.passPct}%) to unlock this learning path.`;
+  return `Pass the Module ${x.section}.${x.local-1} exam (${p.passPct}%) to unlock this module.`;
 }
 async function viewDashboard(){
   view('<div class="spinner">Loading…</div>');
@@ -332,9 +338,9 @@ async function viewDashboard(){
   const card=x=>{
     const fi=x.kind==='final';
     return `<div class="pcard ${x.unlocked?'':'locked'} ${x.passed?'passed':''}">
-      <div class="row sp"><span class="meta">${fi?'SECTION '+x.section+' FINAL':'PART '+x.section+'.'+x.local}</span>${chip(x)}</div>
+      <div class="row sp"><span class="meta">${fi?'LEARNING PATH '+x.section+' FINAL':'MODULE '+x.section+'.'+x.local}</span>${chip(x)}</div>
       <h3>${fi?'Final exam':esc(x.title)}</h3>
-      <div class="meta">${x.questions} questions${fi?' · all six parts':''}${x.attempts?` · best ${x.best}% · ${x.attempts} attempt${x.attempts>1?'s':''}`:''}</div>
+      <div class="meta">${x.questions} questions${fi?'':` · ${duration(x.minutes)}`}${x.attempts?` · best ${x.best}% · ${x.attempts} attempt${x.attempts>1?'s':''}`:''}</div>
       ${x.unlocked?'':`<div class="meta">${lockText(x,p)}</div>`}
       ${x.overridden?'<div class="meta">Unlocked by an admin.</div>':''}
       <div class="acts">${fi?'':`<a class="btn sec sm ${x.unlocked?'':'off'}" href="#/part/${x.exam}">Study</a>`}
@@ -343,13 +349,13 @@ async function viewDashboard(){
   const secHtml=p.sections.map(s=>{
     const ps=p.exams.filter(x=>x.section===s.id&&x.kind==='part'), fin=p.exams.find(x=>x.exam===s.final);
     const done=ps.filter(x=>x.passed).length+(fin.passed?1:0);
-    return `<div class="row sp" style="margin-top:28px"><h2 class="sec" style="margin:0">Section ${s.id} · ${esc(s.title)}</h2><span class="hint">${s.weight} of the exam · ${done} of ${ps.length+1} done</span></div>
+    return `<div class="row sp" style="margin-top:28px"><h2 class="sec" style="margin:0">Learning path ${s.id} · ${esc(s.title)}</h2><span class="hint">${duration(s.minutes)} · ${s.weight==='—'?'Foundations (not a separate exam skills area)':s.weight+' of the exam'} · ${done} of ${ps.length+1} done</span></div>
       <div class="bar ${done===ps.length+1?'g':''}"><i style="width:${done/(ps.length+1)*100}%"></i></div>
       <div class="cards">${ps.map(card).join('')}${card(fin)}</div>`;
   }).join('');
   view(`<h1 class="pg">Hi ${esc(state.me.name.split(' ')[0])} 👋</h1>
-    <p class="sub">Study each part, then pass its exam (${p.passPct}% or more) to unlock the next one. Finish a section with its final exam to open the next section.</p>
-    <div class="card"><div class="row sp"><b>Overall progress</b><span>${passedParts} of ${parts.length} parts · ${passedFinals} of ${finals.length} sections completed${passedFinals===finals.length?' 🎉':''}</span></div>
+    <p class="sub">${duration(p.sections.reduce((sum,s)=>sum+s.minutes,0))} of Microsoft Learn training. Study each module, then pass its exam (${p.passPct}% or more) to unlock the next one. Finish a learning path with its final exam to open the next path.</p>
+    <div class="card"><div class="row sp"><b>Overall progress</b><span>${passedParts} of ${parts.length} modules · ${passedFinals} of ${finals.length} learning paths completed${passedFinals===finals.length?' 🎉':''}</span></div>
       <div class="bar ${doneAll===total?'g':''}"><i style="width:${doneAll/total*100}%"></i></div></div>
     ${secHtml}
     <h2 class="sec">Recent attempts</h2>
@@ -370,12 +376,12 @@ async function showLearn(n,i,entry){
     let data=learnCache.get(key);
     if(!data){data=await api('/learn/'+key);learnCache.set(key,data)}
     if(document.getElementById('learn-panel')!==panel||panel.dataset.page!==key)return;
-    panel.innerHTML=`<h1>${esc(data.title)}</h1><p class="learn-attribution">Official content from Microsoft Learn (© Microsoft, CC BY 4.0) · <a href="${esc(data.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a></p><article class="learn">${data.html}</article>`;
+    panel.innerHTML=`<h2>${esc(data.title)}</h2><p class="learn-attribution">Official content from Microsoft Learn (© Microsoft, CC BY 4.0) · <a href="${esc(data.url)}" target="_blank" rel="noopener">Open this unit on learn.microsoft.com ↗</a></p><article class="learn">${data.html}</article>${entry.kind==='check'?'<p class="hint">Microsoft grades this knowledge check on Learn — open the unit there to answer it. Your gated exam for this module is below.</p>':''}`;
   }catch(e){
     if(document.getElementById('learn-panel')===panel&&panel.dataset.page===key)panel.innerHTML=`<p class="err">${esc(e.message)}</p><a href="${esc(entry.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a>`;
   }
 }
-async function viewPart(n){
+async function viewPart(n,unitIndex=0){
   view('<div class="spinner">Loading…</div>');
   const p=await api('/progress');state.prog=p;
   const cur=exInfo(n,p);
@@ -383,17 +389,20 @@ async function viewPart(n){
   const sec=secInfo(cur.section,p);
   const secParts=p.exams.filter(x=>x.section===cur.section&&x.kind==='part');
   const fin=p.exams.find(x=>x.exam===sec.final);
-  let body;
+  let body,c,selected;
   if(!cur.unlocked){
     body=`<div class="screen"><h1>🔒 ${lbl(cur)} is locked</h1><p class="lead">${lockText(cur,p)}</p><a class="btn" href="#/dashboard">Back to my progress</a></div>`;
   }else{
-    const c=await api('/content/'+n);
+    c=await api('/content/'+n);
+    selected=Number.isInteger(unitIndex)&&unitIndex>=0&&unitIndex<c.units.length?unitIndex:0;
     const idx=secParts.findIndex(x=>x.exam===n);
     const prev=idx>0?secParts[idx-1]:null, next=idx<secParts.length-1?secParts[idx+1]:null;
     const nextLocked=next?!next.unlocked:!fin.unlocked;
-    body=`<section class="screen"><div class="study-tabs"><button type="button" class="on" data-study="official">Microsoft Learn (official)</button><button type="button" data-study="summary">Our summary</button></div>
-      <div id="official-content"><div class="learn-tabs">${c.learn.map((entry,i)=>`<button type="button" data-learn="${i}" class="${i===0?'on':''}">${esc(entry.title)}</button>`).join('')}</div><div id="learn-panel" class="learn-panel"></div></div>
-      <div id="summary-content" hidden>${c.html}</div>
+    body=`<section class="screen"><p class="hint">Learning path ${cur.section} · ${esc(sec.title)}</p><h1>${esc(c.title)}</h1>
+      <p class="meta">Module · ${c.units.length} units · ${duration(c.minutes)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">View this module on Microsoft Learn ↗</a></p>
+      <ol class="unit-list">${c.units.map((entry,i)=>`<li><a href="#/part/${n}/${i}" data-learn="${i}" class="${i===selected?'on':''}"><span>${esc(entry.title)} ${entry.kind==='check'?'<small>Knowledge check</small>':entry.kind==='exercise'?'<small>Exercise</small>':''}</span><span>${duration(entry.minutes)}</span></a></li>`).join('')}</ol>
+      <div id="learn-panel" class="learn-panel"></div>
+      <div class="pager"><span>${selected?`<a class="btn sec" href="#/part/${n}/${selected-1}">← Previous unit</a>`:''}</span><span>${selected<c.units.length-1?`<a class="btn sec" href="#/part/${n}/${selected+1}">Next unit →</a>`:`<a class="btn" href="#/exam/${n}">${cur.passed?'Retake':'Take'} module exam</a>`}</span></div>
       <div class="pager">
         ${prev?`<a class="btn sec" href="#/part/${prev.exam}">← Previous</a>`:'<span class="btn sec off">← Previous</span>'}
         <div><a class="btn" href="#/exam/${n}">${cur.passed?'Retake':'Take'} the ${lbl(cur)} exam</a></div>
@@ -403,33 +412,20 @@ async function viewPart(n){
   }
   const side=p.sections.map(s=>{
     const ps=p.exams.filter(x=>x.section===s.id&&x.kind==='part'), f=p.exams.find(x=>x.exam===s.final);
-    if(s.id!==cur.section){
-      const first=ps[0], done=ps.filter(x=>x.passed).length;
-      return `<a href="#/part/${first.exam}" class="${first.unlocked?'':'lk'}"><span class="n">${first.unlocked?s.id:'🔒'}</span><span><b>${esc(s.title)}</b><div class="hint">${done}/${ps.length} parts passed</div></span></a>`;
-    }
-    return `<h3>Section ${s.id} · ${esc(s.title)}</h3>`+ps.map(x=>`<a href="#/part/${x.exam}" class="${x.exam===n?'on':''} ${x.passed?'ok':''} ${x.unlocked?'':'lk'}"><span class="n">${x.passed?'✓':x.unlocked?x.local:'🔒'}</span><span>${esc(x.title)}</span></a>`).join('')+
-      `<a href="#/exam/${f.exam}" class="${f.passed?'ok':''} ${f.unlocked?'':'lk'}"><span class="n">${f.passed?'✓':f.unlocked?'🏁':'🔒'}</span><span>Section final exam</span></a>`;
+    return `<details ${s.id===cur.section?'open':''}><summary>Learning path ${s.id} · ${esc(s.title)}<small>${duration(s.minutes)}</small></summary>`+
+      ps.map(x=>`<a href="#/part/${x.exam}" class="${x.exam===n?'on':''} ${x.passed?'ok':''} ${x.unlocked?'':'lk'}"><span class="n">${x.passed?'✓':x.unlocked?x.local:'🔒'}</span><span>${esc(x.title)}<small>${duration(x.minutes)}</small></span></a>`).join('')+
+      `<a href="#/exam/${f.exam}" class="${f.passed?'ok':''} ${f.unlocked?'':'lk'}"><span class="n">${f.passed?'✓':f.unlocked?'🏁':'🔒'}</span><span>Learning path final exam</span></a></details>`;
   }).join('');
   view(`<div class="study"><aside class="side">${side}</aside><div>${body}</div></div>`);
   if(cur.unlocked){
     const screen=document.querySelector('.study .screen');
-    screen.querySelectorAll('[data-study]').forEach(button=>button.addEventListener('click',()=>{
-      screen.querySelectorAll('[data-study]').forEach(b=>b.classList.toggle('on',b===button));
-      const summary=button.dataset.study==='summary';
-      screen.querySelector('#official-content').hidden=summary;
-      screen.querySelector('#summary-content').hidden=!summary;
-    }));
-    screen.querySelectorAll('[data-learn]').forEach(button=>button.addEventListener('click',()=>{
-      screen.querySelectorAll('[data-learn]').forEach(b=>b.classList.toggle('on',b===button));
-      showLearn(n,+button.dataset.learn,c.learn[+button.dataset.learn]);
-    }));
     // Learn's in-page "#anchor" links would hijack the hash router; scroll instead.
     screen.querySelector('#learn-panel').addEventListener('click',e=>{
       const a=e.target.closest('a[href^="#"]');if(!a)return;
       e.preventDefault();
       const t=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});
     });
-    showLearn(n,0,c.learn[0]);
+    showLearn(n,selected,c.units[selected]);
   }
 }
 
@@ -712,7 +708,7 @@ async function route(){
   if(!a||a==='login'||a==='register'){location.replace('#/dashboard');return}
   try{
     if(a==='dashboard')await viewDashboard();
-    else if(a==='part')await viewPart(+b||1);
+    else if(a==='part')await viewPart(+b||1,parts[2]===undefined?0:+parts[2]);
     else if(a==='exam'){if(E&&E.exam===+b){if(E.deadline)timer=setInterval(tick,1000);xRender()}else await viewExamLobby(+b)}
     else if(a==='result')await viewResult(+b);
     else if(a==='admin'){

@@ -1,53 +1,49 @@
-# PL-300 Prep – Prepare the data
+﻿# PL-300 Prep
 
-Study guide + gated practice exams for the **Prepare the data** skills area of the
-Microsoft Power BI Data Analyst (PL-300) certification.
+Study Microsoft’s official PL-300 training course inside the app, then take gated practice exams. The course follows the Microsoft Learn catalog: 5 learning paths, 22 modules, and 190 units in official order. Microsoft’s durations appear at each level. Unit content loads from Microsoft Learn when opened.
 
 **Live:** https://pl300-prep.omarmagdy99860.workers.dev
 
 ## Features
-- Register / sign in (email + password, PBKDF2-hashed, HttpOnly session cookie)
-- 6 study parts; **part N+1 unlocks only after passing the part N exam (70%)**, enforced on the server
-- Final 25-question timed exam after all six parts
-- User dashboard (progress, scores, attempt history)
-- Admin dashboard (users, funnel, hardest questions, unlock overrides, password reset)
+- Email/password and Google sign-in with saved progress
+- One practice exam per module (70% passing score); the next module unlocks after a pass
+- One timed final per learning path; passing it opens the next path
+- User dashboard with progress, scores, attempt history, and study durations
+- Admin dashboard with users, funnel, hardest questions, unlock overrides, and password reset
 
 ## Stack
-Cloudflare Workers (static assets + API) · D1 (SQLite) · no framework, no build step.
+Cloudflare Workers (static assets + API) · D1 (SQLite) · vanilla JavaScript SPA · no build step for the app.
 
 ## Layout
 | Path | What |
 |---|---|
-| `src/worker.js` | API, auth, grading, gating |
-| `src/course.js` | Sections, parts and exam ids |
-| `content/part-NN.html` | Study material, one file per part (edit these) |
-| `src/content.js` | Generated from `content/` by `npm run build:content` |
-| `src/questions.example.js` | Template for the question bank |
-| `src/questions.js` | **Private, git-ignored** – questions *with answers* |
-| `public/index.html` | The whole front end (SPA) |
-| `migrations/` | D1 schema |
-| `tools/e2e.mjs` | API end-to-end test (needs the real `src/questions.js`) |
+| `tools/build-learnpath.mjs` | Builds the course data from the public Microsoft Learn catalog |
+| `src/learnpath.js` | Generated official paths, modules, units, URLs, and durations |
+| `src/course.js` | Module and learning path exam IDs |
+| `src/worker.js` | API, auth, Learn unit rendering, grading, and gating |
+| `src/questions.example.js` | Template for the private question bank |
+| `src/questions.js` | Private, git-ignored questions with answers |
+| `public/index.html` | SPA front end |
+| `migrations/` | D1 schema and progress reset for the new exam IDs |
+| `tools/e2e.mjs` | API end-to-end test, requiring the real question bank |
 
-## Why `src/questions.js` is not in the repo
-The correct answers live only on the server so students can't read them. The file is
-git-ignored; copy `src/questions.example.js` to `src/questions.js` and add your own questions.
+The correct answers live only on the server. Copy `src/questions.example.js` to `src/questions.js` for a new installation and add at least four questions to each of the 22 modules.
 
 ## Run locally
 ```bash
 npm install
-cp src/questions.example.js src/questions.js   # or use your private bank
-npm run db:local            # applies all migrations
-npm run dev                                    # http://localhost:8787
-node tools/e2e.mjs                             # optional API tests (local only)
+npm run build:learnpath
+npm run db:local
+npm run dev
+node tools/e2e.mjs
 ```
 
 ## Deploy
 ```bash
-npx wrangler d1 create pl300-db                # put the id in wrangler.jsonc
+npx wrangler d1 create pl300-db
 npm run db:remote
 npm run deploy
 ```
-Set `ADMIN_EMAILS` in `wrangler.jsonc`; that email becomes admin when it registers
-(register it right after the first deploy).
+Set `ADMIN_EMAILS` in `wrangler.jsonc`. An email on that list becomes admin when it registers.
 
-Unofficial study material, not affiliated with or endorsed by Microsoft.
+Unofficial practice exams, not affiliated with or endorsed by Microsoft. Study units are attributed to Microsoft Learn.

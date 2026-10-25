@@ -1,6 +1,4 @@
 import { QUESTIONS, CASES } from './questions.js';
-import { CONTENT } from './content.js';
-import { LEARN } from './learn.js';
 import { SECTIONS, PARTS, EXAMS, finalId, sectionOfPart } from './course.js';
 import { verifyGoogleIdToken, TokenError } from './google.js';
 
@@ -289,9 +287,9 @@ function finalSeconds(id) {
 }
 
 function lockMessage(e) {
-  if (e.kind === 'final') return 'Pass all six part exams of this section to unlock its final exam.';
-  if (e.local === 1) return `Pass the final exam of Section ${e.section - 1} (${PASS_PCT}%) to unlock this section.`;
-  return `Pass the Part ${e.section}.${e.local - 1} exam (${PASS_PCT}%) to unlock this part.`;
+  if (e.kind === 'final') return 'Pass all module exams in this learning path to unlock its final exam.';
+  if (e.local === 1) return `Pass the final exam of Learning path ${e.section - 1} (${PASS_PCT}%) to unlock this path.`;
+  return `Pass the Module ${e.section}.${e.local - 1} exam (${PASS_PCT}%) to unlock this module.`;
 }
 
 // Gating rule: a part needs the previous part to be passed; the first part of a later
@@ -316,7 +314,7 @@ async function computeProgress(env, userId, isAdmin) {
   return EXAMS.map((e) => {
     const s = byExam.get(e.id);
     return {
-      exam: e.id, kind: e.kind, section: e.section, local: e.local, title: e.title,
+      exam: e.id, kind: e.kind, section: e.section, local: e.local, title: e.title, minutes: e.minutes,
       questions: deckFor(e.id).length,
       unlocked: isAdmin || earnedUnlock(e, passed) || overrides.has(e.id),
       overridden: overrides.has(e.id),
@@ -334,7 +332,7 @@ async function progress({ env, user }) {
     `SELECT id, exam, pct, correct, total, passed, submitted_at FROM attempts
       WHERE user_id = ?1 AND status = 'submitted' ORDER BY submitted_at DESC, id DESC LIMIT 30`)
     .bind(user.id).all()).results;
-  const sections = SECTIONS.map((s) => ({ id: s.id, title: s.title, weight: s.weight, final: finalId(s.id) }));
+  const sections = SECTIONS.map((s) => ({ id: s.id, title: s.title, weight: s.weight, minutes: s.minutes, url: s.url, final: finalId(s.id) }));
   return json({ passPct: PASS_PCT, sections, exams, history });
 }
 
@@ -343,20 +341,22 @@ async function content({ env, user, params }) {
   if (!(n >= 1 && n <= PARTS.length)) throw new HttpError(404, 'Not found.');
   const p = (await computeProgress(env, user.id, user.role === 'admin')).find((x) => x.exam === n);
   if (!p.unlocked) throw new HttpError(403, lockMessage(p));
-  return json({ part: n, section: p.section, local: p.local, title: p.title, html: CONTENT[n - 1].html, learn: LEARN[n].map(({ title, url }) => ({ title, url })) });
+  const module = PARTS[n - 1];
+  return json({ part: n, section: p.section, local: p.local, title: p.title, minutes: module.minutes, url: module.url, units: module.units.map(({ title, minutes, url, kind }) => ({ title, minutes, url, kind })) });
 }
 
 const LEARN_ERROR = 'Could not load the Microsoft Learn page right now.';
 
-function articleBody(page) {
-  const starts = [...page.matchAll(/<div\b[^>]*\bclass\s*=\s*["']content["'][^>]*>/gi)];
-  if (starts.length < 2) return null;
-  const start = starts[1].index + starts[1][0].length;
-  const tags = /<\/?div\b[^>]*>/gi;
+function articleBody(page, startTag) {
+  const match = page.match(startTag);
+  if (!match) return null;
+  const start = match.index + match[0].length;
+  const element = match[0].match(/^<(\w+)/)[1];
+  const tags = new RegExp(`<\\/?${element}\\b[^>]*>`, 'gi');
   tags.lastIndex = start;
   let depth = 1, tag;
   while ((tag = tags.exec(page))) {
-    depth += /^<\/div/i.test(tag[0]) ? -1 : 1;
+    depth += tag[0].startsWith('</') ? -1 : 1;
     if (!depth) return page.slice(start, tag.index);
   }
   return null;
@@ -365,7 +365,8 @@ function articleBody(page) {
 async function sanitizeLearn(fragment, url) {
   const base = new URL(url);
   const rewriter = new HTMLRewriter()
-    .on('script,style,noscript,iframe,object,embed,form,input,button,link,meta,template', {
+    .on('form', { element(e) { e.removeAndKeepContent(); } })
+    .on('script,style,noscript,iframe,object,embed,input,button,link,meta,template', {
       element(e) { e.remove(); },
     })
     .on('*', { element(e) {
@@ -402,20 +403,22 @@ async function sanitizeLearn(fragment, url) {
 
 async function learn({ env, user, params }) {
   const n = +params[0], i = +params[1];
-  const entry = LEARN[n]?.[i];
+  const entry = PARTS[n - 1]?.units[i];
   if (!entry) throw new HttpError(404, 'Not found.');
   const p = (await computeProgress(env, user.id, user.role === 'admin')).find((x) => x.exam === n);
   if (!p.unlocked) throw new HttpError(403, lockMessage(p));
   const cache = caches.default;
-  const key = new Request(`https://pl300-learn-cache.local/${n}/${i}`);
+  const key = new Request(`https://pl300-learn-cache.local/v2/${encodeURIComponent(entry.url)}`);
   const cached = await cache.match(key);
   if (cached) return json(await cached.json());
   try {
     const response = await fetch(entry.url, { cf: { cacheTtl: 86400, cacheEverything: true } });
     if (!response.ok) throw new Error(`Learn returned ${response.status}`);
     const page = await response.text();
-    const titleBlock = page.match(/<div\b[^>]*\bclass\s*=\s*["']content["'][^>]*>\s*<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
-    const body = articleBody(page);
+    const titleBlock = page.match(/<h1\b(?=[^>]*\bid=["']module-unit-title["'])[^>]*>([\s\S]*?)<\/h1>/i);
+    const body = entry.kind === 'check'
+      ? articleBody(page, /<form\b(?=[^>]*\bid=["']question-container["'])[^>]*>/i)
+      : articleBody(page, /<div\b(?=[^>]*\bid=["']module-unit-content["'])[^>]*>/i);
     if (!titleBlock || !body) throw new Error('Learn article markers missing');
     const title = titleBlock[1].replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
     const data = { title, url: entry.url, html: await sanitizeLearn(body, entry.url) };

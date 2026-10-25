@@ -36,7 +36,7 @@ const stamp = Date.now();
 const admin = client(), u1 = client(), anon = client(), other = client();
 
 /* ---------- structure ---------- */
-ok(EXAMS.length === PARTS.length + SECTIONS.length && SECTIONS.length === 4, `course has ${PARTS.length} parts and ${SECTIONS.length} finals`);
+ok(EXAMS.length === 27 && PARTS.length === 22 && SECTIONS.length === 5, `course has ${PARTS.length} modules and ${SECTIONS.length} finals`);
 ok(EXAMS.every((e) => deck(e.id).length > 0), 'every exam has questions');
 
 /* ---------- accounts ---------- */
@@ -53,11 +53,12 @@ r = await u1('/progress');
 ok(r.d.exams.length === EXAMS.length && r.d.sections.length === SECTIONS.length, `progress lists ${EXAMS.length} exams`);
 ok(r.d.exams.filter((x) => x.unlocked).map((x) => x.exam).join() === '1', 'only Part 1.1 unlocked initially');
 r = await u1('/content/2'); ok(r.s === 403, 'Part 1.2 content blocked');
-r = await u1('/content/1'); ok(r.s === 200 && r.d.html.length > 500, 'Part 1.1 content served');
+r = await u1('/content/1'); ok(r.s === 200 && r.d.units.length > 0 && r.d.minutes > 0, 'Module 1.1 content served');
 r = await u1('/learn/1/0'); ok(r.s === 200 && r.d.title?.length > 0 && r.d.html?.length > 0, 'Part 1.1 Microsoft Learn page served');
-r = await u1('/learn/1/99'); ok(r.s === 404, 'unknown Learn page index → 404');
+r = await u1('/learn/1/999'); ok(r.s === 404, 'unknown Learn page index → 404');
 r = await u1('/learn/2/0'); ok(r.s === 403, 'locked part Microsoft Learn page blocked');
-r = await u1('/content/7'); ok(r.s === 403, 'Section 2 content blocked');
+const secondPathFirst = PARTS.find(x=>x.section===2).g;
+r = await u1('/content/'+secondPathFirst); ok(r.s === 403, 'Section 2 content blocked');
 r = await u1('/exams/2/start', 'POST'); ok(r.s === 403, 'Part 1.2 exam blocked');
 r = await u1('/exams/999/start', 'POST'); ok(r.s === 404, 'unknown exam id → 404');
 
@@ -70,13 +71,14 @@ const leak = JSON.stringify(t.start.d); ok(!leak.includes('"ans"') && !leak.incl
 
 t = await take(u1, 1); ok(t.sub.d.pct === 100 && t.sub.d.passed && t.sub.d.nextExam === 2, 'perfect Part 1.1 unlocks Part 1.2');
 r = await u1('/content/3'); ok(r.s === 403, 'Part 1.3 still locked');
-for (let g = 2; g <= 5; g++) { t = await take(u1, g); ok(t.sub.d.passed && t.sub.d.nextExam === g + 1, `passing part ${g} unlocks part ${g + 1}`); }
-r = await u1('/exams/101/start', 'POST'); ok(r.s === 403, 'Section 1 final locked until all 6 parts passed');
-t = await take(u1, 6); ok(t.sub.d.passed && t.sub.d.nextExam === 101, 'passing Part 1.6 unlocks the Section 1 final');
-r = await u1('/content/7'); ok(r.s === 403, 'Section 2 still locked after Part 1.6');
+const firstPathLast = PARTS.filter(x=>x.section===1).at(-1).g;
+for (let g = 2; g < firstPathLast; g++) { t = await take(u1, g); ok(t.sub.d.passed && t.sub.d.nextExam === g + 1, `passing part ${g} unlocks part ${g + 1}`); }
+r = await u1('/exams/101/start', 'POST'); ok(r.s === 403, 'Section 1 final locked until all modules passed');
+t = await take(u1, firstPathLast); ok(t.sub.d.passed && t.sub.d.nextExam === 101, 'passing final module unlocks the Section 1 final');
+r = await u1('/content/'+secondPathFirst); ok(r.s === 403, 'Section 2 still locked after final module');
 t = await take(u1, 101, false); ok(!t.sub.d.passed && t.start.d.limitSeconds === Math.max(45, Math.ceil(deck(101).length * 1.25)) * 60, 'final is timed (>= 45 min) and can fail');
-r = await u1('/content/7'); ok(r.s === 403, 'Section 2 locked after failing the final');
-t = await take(u1, 101); ok(t.sub.d.passed && t.sub.d.nextExam === 7 && t.sub.d.total === deck(101).length, 'passing the final unlocks Section 2');
+r = await u1('/content/'+secondPathFirst); ok(r.s === 403, 'Section 2 locked after failing the final');
+t = await take(u1, 101); ok(t.sub.d.passed && t.sub.d.nextExam === secondPathFirst && t.sub.d.total === deck(101).length, 'passing the final unlocks Section 2');
 
 /* ---------- later sections: each needs the previous section's final ---------- */
 // walk sections in order: section 1's final already passed above, so section 2 is open
@@ -92,7 +94,7 @@ for (const sec of SECTIONS.slice(1)) {
   ok(t.sub.d.passed && t.sub.d.total === deck(finalId(sec.id)).length, `Section ${sec.id} final passed (${t.sub.d.total} questions)`);
   ok(last ? t.sub.d.nextExam == null : t.sub.d.nextExam === PARTS.find((p) => p.section === sec.id + 1).g, last ? 'last final ends the programme' : `Section ${sec.id + 1} unlocked by the final`);
 }
-for (const p of PARTS) { r = await u1('/content/' + p.g); if (r.s !== 200 || r.d.html.length < 500) ok(false, 'content ' + p.g); }
+for (const p of PARTS) { r = await u1('/content/' + p.g); if (r.s !== 200 || r.d.units.length !== p.units.length) ok(false, 'content ' + p.g); }
 ok(true, 'all parts are served once unlocked');
 r = await u1('/progress'); ok(r.d.exams.every((x) => x.passed && x.unlocked), 'dashboard shows everything passed');
 
@@ -111,10 +113,10 @@ ok(r.d.hardest.length > 0, 'hardest questions computed');
 r = await admin('/admin/users'); const stu = r.d.users.find((x) => x.email === email);
 ok(stu && stu.parts_passed === PARTS.length && stu.finals_passed === SECTIONS.length, 'admin list shows all parts and finals passed');
 const o = r.d.users.find((x) => x.email === `o${stamp}@example.com`);
-r = await admin(`/admin/users/${o.id}/unlock`, 'POST', { exam: 7, unlock: true }); ok(r.s === 200, 'admin unlocks Part 2.1 for another user');
-r = await other('/content/7'); ok(r.s === 200, 'override opens Part 2.1');
-r = await other('/content/8'); ok(r.s === 403, 'override opens only that part');
-r = await admin(`/admin/users/${o.id}/unlock`, 'POST', { exam: 7, unlock: false }); r = await other('/content/7'); ok(r.s === 403, 'override removal locks again');
+r = await admin(`/admin/users/${o.id}/unlock`, 'POST', { exam: secondPathFirst, unlock: true }); ok(r.s === 200, 'admin unlocks Part 2.1 for another user');
+r = await other('/content/'+secondPathFirst); ok(r.s === 200, 'override opens Part 2.1');
+r = await other('/content/'+(secondPathFirst+1)); ok(r.s === 403, 'override opens only that part');
+r = await admin(`/admin/users/${o.id}/unlock`, 'POST', { exam: secondPathFirst, unlock: false }); r = await other('/content/'+secondPathFirst); ok(r.s === 403, 'override removal locks again');
 r = await admin(`/admin/users/${o.id}/unlock`, 'POST', { exam: 999, unlock: true }); ok(r.s === 400, 'invalid unlock id rejected');
 r = await admin(`/admin/users/${stu.id}`); ok(r.s === 200 && r.d.exams.length === EXAMS.length, 'admin user detail lists every exam');
 r = await admin('/admin/users/1/delete', 'POST'); ok(r.s === 400, 'admin cannot delete self');

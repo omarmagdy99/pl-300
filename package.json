@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:content": "node tools/build-content.mjs",
+    "build:learnpath": "node tools/build-learnpath.mjs",
     "dev": "wrangler dev",
     "db:local": "wrangler d1 migrations apply pl300-db --local",
     "db:remote": "wrangler d1 migrations apply pl300-db --remote",
