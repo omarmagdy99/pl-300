@@ -118,6 +118,7 @@ pre.code .k{color:#569cd6}pre.code .s{color:#ce9178}pre.code .c{color:#6a9955}
 .side summary{cursor:pointer;padding:12px 8px;font-weight:600}
 .learn-panel,.learn{min-width:0;max-width:100%;overflow-wrap:break-word}
 .learn-attribution{color:var(--muted);font-size:13px;margin:8px 0 20px}
+.ar-toggle{border:1px solid var(--border);border-radius:20px;background:var(--bg);color:var(--text);padding:5px 10px;cursor:pointer;font-weight:700}.ar-toggle[aria-pressed="true"]{background:var(--blue);color:#fff}.ar-s{cursor:help;border-radius:2px}.ar-s:hover,.ar-s:focus,.ar-s.ar-active{background:#fff0bd;outline:none}.ar-tip{position:fixed;z-index:1000;max-width:min(340px,calc(100vw - 20px));padding:9px 12px;border-radius:8px;background:#17324b;color:white;box-shadow:0 4px 16px #0003;font-family:Tahoma,'Segoe UI',sans-serif;line-height:1.65;font-size:15px;pointer-events:none}.ar-note{font-family:Tahoma,'Segoe UI',sans-serif;color:var(--muted);font-size:12px;margin:-12px 0 18px}
 .learn img{max-width:100%;height:auto}
 .learn table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:12px 0}
 .learn th,.learn td{border:1px solid var(--border);padding:8px 10px;min-width:100px}
@@ -230,6 +231,7 @@ details.rv .in{padding:4px 18px 16px;border-top:1px solid var(--border)}
 <header class="top"><div class="top-in">
   <a class="brand" href="#/dashboard">PL-300 Prep<small>Study guide &amp; practice exams</small></a>
   <nav id="links"></nav>
+  <button id="ar-toggle" class="ar-toggle" type="button" aria-pressed="false" hidden>عربي</button>
   <div id="userbox"></div>
 </div></header>
 <main class="wrap" id="app"><div class="spinner">Loading…</div></main>
@@ -242,6 +244,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const L='ABCDEFGH';
 const app=$('#app');
 const state={me:null,prog:null};
+let arOn=false;try{arOn=localStorage.getItem('pl300.ar')==='1'}catch{}
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
 const fmtDate=ts=>ts?new Date(ts*1000).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
@@ -272,10 +275,12 @@ const isFin=id=>id>=100&&id<200;
 
 function renderHeader(){
   const me=state.me, h=location.hash;
+  const arButton=$('#ar-toggle');arButton.hidden=!(me&&/^#\/part\//.test(h));arButton.setAttribute('aria-pressed',String(arOn));
   $('#userbox').innerHTML=me?`<span class="uname">${esc(me.name)}</span>${me.role==='admin'?'<span class="badge">ADMIN</span>':''}<button class="btn sec sm" id="logout">Sign out</button>`:'';
   $('#links').innerHTML=me?`<a href="#/dashboard" class="${/dashboard|part|exam|result/.test(h)?'on':''}">My progress</a>${me.role==='admin'?`<a href="#/admin" class="${/admin/.test(h)?'on':''}">Admin</a>`:''}`:'';
   const lo=$('#logout');if(lo)lo.onclick=async()=>{try{await api('/logout','POST')}catch{}state.me=null;state.prog=null;stopTimer();E=null;renderHeader();go('#/login')};
 }
+$('#ar-toggle').onclick=()=>{arOn=!arOn;try{localStorage.setItem('pl300.ar',arOn?'1':'0')}catch{}renderHeader();const article=$('#learn-panel article.learn');if(article){if(arOn)enableArabic(article);else disableArabic(article)}};
 
 /* ================= auth ================= */
 function viewAuth(mode){
@@ -371,6 +376,44 @@ async function viewDashboard(){
 
 /* ================= study ================= */
 const learnCache=new Map();
+const arCache=new Map();
+let arObserver=null,arTip=null,arActive=null,arGeneration=0;
+const arText=s=>s.trim().replace(/\s+/g,' ');
+function sentencePieces(text){
+  const pieces=[];let start=0;
+  for(let i=0;i<text.length;i++){
+    if(!'.?!'.includes(text[i])|| (i+1<text.length&&!/\s/.test(text[i+1])))continue;
+    const before=text.slice(start,i+1);
+    if(text[i]==='.'&&(/(?:\b(?:e\.g|i\.e|vs)\.)$/i.test(before)||/\d\.\d$/.test(text.slice(Math.max(0,i-1),i+2))))continue;
+    pieces.push(text.slice(start,i+1));start=i+1;
+  }
+  if(start<text.length)pieces.push(text.slice(start));
+  return pieces;
+}
+function hideArabicTip(){if(arTip){arTip.remove();arTip=null}if(arActive){arActive.classList.remove('ar-active');arActive=null}}
+function positionArabicTip(span){if(!arTip)return;const r=span.getBoundingClientRect(),w=arTip.offsetWidth,h=arTip.offsetHeight;arTip.style.left=Math.max(10,Math.min(innerWidth-w-10,r.left))+'px';arTip.style.top=(r.top>h+12?r.top-h-7:Math.min(innerHeight-h-8,r.bottom+7))+'px'}
+function showArabicTip(span){if(!arOn||!span.isConnected)return;hideArabicTip();arActive=span;span.classList.add('ar-active');arTip=document.createElement('div');arTip.className='ar-tip';arTip.dir='rtl';arTip.lang='ar';arTip.textContent=arCache.has(span.dataset.s)?arCache.get(span.dataset.s)||'الترجمة غير متاحة':'…جاري الترجمة';document.body.append(arTip);positionArabicTip(span)}
+function disableArabic(article){arGeneration++;arObserver?.disconnect();arObserver=null;hideArabicTip();article.querySelectorAll('.ar-s').forEach(span=>span.replaceWith(document.createTextNode(span.textContent)));article.normalize();$('#learn-panel .ar-note')?.remove()}
+function enableArabic(article){
+  if(!arOn||!article||!article.isConnected||!/^#\/part\//.test(location.hash)||article.querySelector('.ar-s'))return;
+  const generation=++arGeneration,part=+(location.hash.match(/^#\/part\/(\d+)/)||[])[1],extra=location.hash.match(/^#\/part\/\d+\/x(\d+)/),unit=location.hash.match(/^#\/part\/\d+\/(\d+)/);
+  const kind=extra?'extra':'unit',index=extra?+extra[1]:unit?+unit[1]:0;
+  const walker=document.createTreeWalker(article,NodeFilter.SHOW_TEXT,{acceptNode(node){const parent=node.parentElement;if(!parent||parent.closest('pre,code,script,style,svg,button,.ar-s')||!parent.closest('p,li,td,th,h2,h3,h4,figcaption,blockquote,.note'))return NodeFilter.FILTER_REJECT;return /[A-Za-z]/.test(node.textContent)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  const spans=[];
+  for(const node of nodes){const frag=document.createDocumentFragment();for(const piece of sentencePieces(node.textContent)){const s=arText(piece);if(s&&/[A-Za-z]/.test(s)&&s.length<=600){const span=document.createElement('span');span.className='ar-s';span.dataset.s=s;span.tabIndex=0;span.textContent=piece;frag.append(span);spans.push(span)}else frag.append(document.createTextNode(piece))}node.replaceWith(frag)}
+  const attribution=$('#learn-panel .learn-attribution');if(attribution&&!$('#learn-panel .ar-note'))attribution.insertAdjacentHTML('afterend','<p class="ar-note" dir="rtl" lang="ar">الترجمة آلية للمساعدة في الفهم — النص الإنجليزي هو المرجع.</p>');
+  const chunks=[];for(let i=0;i<spans.length;i+=24)chunks.push(spans.slice(i,i+24));
+  async function loadChunk(chunk){const missing=[...new Set(chunk.map(x=>x.dataset.s))].filter(s=>!arCache.has(s));if(!missing.length)return;try{const result=await api('/translate','POST',{part,kind,index,sentences:missing});if(generation!==arGeneration)return;missing.forEach((s,i)=>arCache.set(s,result.translations[i]??null))}catch(e){if(generation!==arGeneration)return;missing.forEach(s=>arCache.set(s,null));if(e.status!==503)toast(e.message)}if(arActive&&arTip&&chunk.includes(arActive)){arTip.textContent=arCache.get(arActive.dataset.s)||'الترجمة غير متاحة';positionArabicTip(arActive)}}
+  if(chunks[0])loadChunk(chunks[0]);
+  arObserver=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){const chunk=chunks[+e.target.dataset.chunk];arObserver.unobserve(e.target);loadChunk(chunk)}}},{rootMargin:'350px'});
+  chunks.slice(1).forEach((chunk,i)=>{chunk[0].dataset.chunk=i+1;arObserver.observe(chunk[0])});
+  article.onpointerover=e=>{const span=e.target.closest?.('.ar-s');if(span)showArabicTip(span)};
+  article.onpointerout=e=>{if(e.target.closest?.('.ar-s')&&!e.relatedTarget?.closest?.('.ar-s'))hideArabicTip()};
+  article.onfocusin=e=>{const span=e.target.closest?.('.ar-s');if(span)showArabicTip(span)};
+  article.onfocusout=e=>{if(e.target.closest?.('.ar-s'))hideArabicTip()};
+  article.onclick=e=>{const span=e.target.closest?.('.ar-s');if(span&&matchMedia('(hover: none)').matches){e.preventDefault();showArabicTip(span)}};
+}
 async function showLearn(n,i,entry,extra=false){
   const panel=document.getElementById('learn-panel');
   if(!panel)return;
@@ -382,6 +425,7 @@ async function showLearn(n,i,entry,extra=false){
     if(!data){data=await api((extra?'/extra/':'/learn/')+n+'/'+i);learnCache.set(key,data)}
     if(document.getElementById('learn-panel')!==panel||panel.dataset.page!==key)return;
     panel.innerHTML=`${extra?`<div class="extra-banner"><b>EXTRA — not part of Microsoft's training path.</b> Covers exam skill: ${esc(entry.skill)}.</div>`:''}<h2>${esc(data.title)}</h2><p class="learn-attribution">Official content from Microsoft Learn${extra?' documentation':''} (© Microsoft, CC BY 4.0) · <a href="${esc(data.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a></p><article class="learn">${data.html}</article>${!extra&&entry.kind==='check'?'<p class="hint">Microsoft grades this knowledge check on Learn — open the unit there to answer it. Your gated exam for this module is below.</p>':''}`;
+    if(arOn)enableArabic(panel.querySelector('article.learn'));
   }catch(e){
     if(document.getElementById('learn-panel')===panel&&panel.dataset.page===key)panel.innerHTML=`<p class="err">${esc(e.message)}</p><a href="${esc(entry.url)}" target="_blank" rel="noopener">Open on learn.microsoft.com ↗</a>`;
   }
@@ -726,6 +770,7 @@ async function viewAdminUser(id){
 /* ================= router ================= */
 async function route(){
   stopTimer();
+  arObserver?.disconnect();arObserver=null;arGeneration++;hideArabicTip();
   const parts=(location.hash.replace(/^#\/?/,'')||'').split('/'),a=parts[0],b=parts[1];
   if(E&&a!=='exam'){/* leaving an exam page: attempt stays open on the server and resumes later */E=null}
   renderHeader();

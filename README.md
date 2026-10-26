@@ -10,6 +10,7 @@ Study Microsoft’s official PL-300 training course inside the app, then take ga
 - One timed final per learning path (20 randomly drawn questions); passing it opens the next path
 - A 50-question, 100-minute full mock exam after all five finals, scored out of 1000 with four skill-area breakdowns
 - Official Microsoft Learn documentation as clearly badged EXTRA reading for exam skills outside the training path
+- Optional Arabic hover or tap translations for Learn units and EXTRA study pages; off by default and absent from exams and dashboards
 - User dashboard with progress, scores, attempt history, and study durations
 - Admin dashboard with users, funnel, hardest questions, unlock overrides, and password reset
 
@@ -54,3 +55,5 @@ Set `ADMIN_EMAILS` in `wrangler.jsonc`. An email on that list becomes admin when
 Unofficial practice exams, not affiliated with or endorsed by Microsoft. Study units are attributed to Microsoft Learn.
 
 EXTRA pages are official Microsoft Learn documentation, separate from the Microsoft training path and its duration totals. Reading times are approximate, based on article length at roughly 200 words per minute.
+
+The study page's **عربي** switch saves its setting in the browser. Translations use Workers AI `@cf/google/gemma-4-26b-a4b-it` with `@cf/meta/llama-3.3-70b-instruct-fp8-fast` as fallback. Successful sentence translations are shared permanently in D1's `translations` table (migration 0005). Requests require an unlocked study page and accept 1–60 sentences of at most 600 characters each, with a limit of 300 calls per user per hour. Local dev without an AI binding returns HTTP 503 for translation requests.

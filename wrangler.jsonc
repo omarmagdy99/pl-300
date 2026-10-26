@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "pl300-prep",
   "main": "src/worker.js",
+  "ai": { "binding": "AI", "remote": true },
   "compatibility_date": "2026-10-18",
   "assets": {
     "directory": "./public",
