@@ -42,7 +42,6 @@ ok(EXAMS.every((e) => deck(e.id).length > 0), 'every exam has questions');
 
 /* ---------- accounts ---------- */
 let r = await anon('/progress'); ok(r.s === 401, 'anon cannot read progress');
-r = await anon('/translate', 'POST', { part: 1, kind: 'unit', index: 0, sentences: ['Power BI is useful.'] }); ok(r.s === 401, 'translation requires login');
 r = await anon('/register', 'POST', { name: 'X', email: 'bad', password: 'short' }); ok(r.s === 400, 'validation rejects bad input');
 r = await admin('/register', 'POST', { name: 'Omar Admin', email: 'omarmagdy99860@gmail.com', password: 'AdminPass123' });
 ok(r.s === 201 && r.d.user.role === 'admin', 'admin email becomes admin on register (Google not configured locally)');
@@ -58,12 +57,11 @@ r = await u1('/extra/5/0'); ok(r.s === 403, 'locked extra blocked');
 r = await u1('/content/2'); ok(r.s === 403, 'Part 1.2 content blocked');
 r = await u1('/content/1'); ok(r.s === 200 && r.d.units.length > 0 && r.d.minutes > 0, 'Module 1.1 content served');
 r = await u1('/learn/1/0'); ok(r.s === 200 && r.d.title?.length > 0 && r.d.html?.length > 0, 'Part 1.1 Microsoft Learn page served');
+r = await u1('/learn/1/0?ar=1'); ok(r.s === 200 && r.d.ar && typeof r.d.ar === 'object', 'Arabic requested returns map');
+r = await u1('/learn/1/0'); ok(r.s === 200 && !Object.hasOwn(r.d, 'ar'), 'Arabic omitted by default');
 r = await u1('/extra/5/999'); ok(r.s === 404, 'bad extra index blocked');
 r = await u1('/learn/1/999'); ok(r.s === 404, 'unknown Learn page index → 404');
 r = await u1('/learn/2/0'); ok(r.s === 403, 'locked part Microsoft Learn page blocked');
-r = await u1('/translate', 'POST', { part: 2, kind: 'unit', index: 0, sentences: ['Power BI is useful.'] }); ok(r.s === 403, 'locked translation blocked');
-r = await u1('/translate', 'POST', { part: 1, kind: 'unit', index: 0, sentences: Array(61).fill('Power BI is useful.') }); ok(r.s === 400, 'translation rejects more than 60 sentences');
-r = await u1('/translate', 'POST', { part: 1, kind: 'unit', index: 0, sentences: ['Power BI is useful.'] }); ok(r.s === 200 || r.s === 503, 'unlocked translation works or reports missing AI binding');
 const secondPathFirst = PARTS.find(x=>x.section===2).g;
 r = await u1('/content/'+secondPathFirst); ok(r.s === 403, 'Section 2 content blocked');
 r = await u1('/exams/2/start', 'POST'); ok(r.s === 403, 'Part 1.2 exam blocked');

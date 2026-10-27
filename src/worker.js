@@ -1,3 +1,4 @@
+import { AR } from './ar.js';
 ﻿import { QUESTIONS, CASES } from './questions.js';
 import { SECTIONS, PARTS, EXAMS, finalId, sectionOfPart } from './course.js';
 import { verifyGoogleIdToken, TokenError } from './google.js';
@@ -464,7 +465,13 @@ async function sanitizeLearn(fragment, url) {
   return rewriter.transform(new Response(fragment, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })).text();
 }
 
-async function learn({ env, user, params }) {
+function withArabic(data, request, part, kind, index) {
+  if (new URL(request.url).searchParams.get('ar') !== '1') return data;
+  const page = AR[part]?.pages.find(p => p.kind === kind && p.index === index);
+  return { ...data, ar: Object.fromEntries(Object.entries(page?.sentences || {}).filter(([, value]) => typeof value === 'string' && value.trim())) };
+}
+
+async function learn({ env, user, params, request }) {
   const n = +params[0], i = +params[1];
   const entry = PARTS[n - 1]?.units[i];
   if (!entry) throw new HttpError(404, 'Not found.');
@@ -473,7 +480,7 @@ async function learn({ env, user, params }) {
   const cache = caches.default;
   const key = new Request(`https://pl300-learn-cache.local/v2/${encodeURIComponent(entry.url)}`);
   const cached = await cache.match(key);
-  if (cached) return json(await cached.json());
+  if (cached) return json(withArabic(await cached.json(), request, n, 'unit', i));
   try {
     const response = await fetch(entry.url, { cf: { cacheTtl: 86400, cacheEverything: true } });
     if (!response.ok) throw new Error(`Learn returned ${response.status}`);
@@ -487,14 +494,14 @@ async function learn({ env, user, params }) {
     const data = { title, url: entry.url, html: await sanitizeLearn(body, entry.url) };
     if (!data.title || !data.html.trim()) throw new Error('Empty Learn article');
     await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }));
-    return json(data);
+    return json(withArabic(data, request, n, 'unit', i));
   } catch (e) {
     console.error('Learn load failed', entry.url, e);
     throw new HttpError(502, LEARN_ERROR);
   }
 }
 
-async function extra({ env, user, params }) {
+async function extra({ env, user, params, request }) {
   const n = +params[0], i = +params[1], entry = PARTS[n - 1]?.extras[i];
   if (!entry) throw new HttpError(404, 'Not found.');
   const p = (await computeProgress(env, user.id, user.role === 'admin')).find(x => x.exam === n);
@@ -502,7 +509,7 @@ async function extra({ env, user, params }) {
   const cache = caches.default;
   const key = new Request(`https://pl300-extra-cache.local/v1/${encodeURIComponent(entry.url)}`);
   const cached = await cache.match(key);
-  if (cached) return json(await cached.json());
+  if (cached) return json(withArabic(await cached.json(), request, n, 'extra', i));
   try {
     const response = await fetch(entry.url, { cf: { cacheTtl: 86400, cacheEverything: true } });
     if (!response.ok) throw new Error(`Learn returned ${response.status}`);
@@ -516,7 +523,7 @@ async function extra({ env, user, params }) {
     const data = { title, url: entry.url, skill: entry.skill, html: await sanitizeLearn(body, entry.url) };
     if (!data.html.trim()) throw new Error('Empty documentation article');
     await cache.put(key, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }));
-    return json(data);
+    return json(withArabic(data, request, n, 'extra', i));
   } catch (e) {
     console.error('Extra load failed', entry.url, e);
     throw new HttpError(502, LEARN_ERROR);
@@ -765,79 +772,6 @@ async function adminDeleteUser({ env, user, params }) {
 /* ------------------------------------------------------------------ */
 /* router                                                              */
 /* ------------------------------------------------------------------ */
-const TRANSLATE_PROMPT = 'Translate each item to clear Modern Standard Arabic for a Power BI learner. Keep product names, UI labels, menu paths, DAX/M functions, code, and acronyms in English exactly as written (for example: Power Query Editor, Get data, CALCULATE, DirectQuery). Return ONLY a JSON array of strings in the same length and order.';
-function parseTranslations(output, count) {
-  const valid = items => Array.isArray(items) && items.length === count &&
-    items.every(x => typeof x === 'string' && !/[\u0100-\u024f]/.test(x));
-  const direct = output?.response;
-  if (valid(direct)) return direct;
-  const raw = typeof output === 'string' ? output : output?.choices?.[0]?.message?.content || (typeof direct === 'string' ? direct : JSON.stringify(output));
-  const start = raw.indexOf('[');
-  if (start < 0) return null;
-  for (let end = raw.lastIndexOf(']'); end > start; end = raw.lastIndexOf(']', end - 1)) {
-    try {
-      const items = JSON.parse(raw.slice(start, end + 1));
-      if (valid(items)) return items;
-    } catch {}
-  }
-  return null;
-}
-async function aiTranslate(env, sentences) {
-  for (const model of ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast']) {
-    try {
-      const output = await env.AI.run(model, { messages: [
-        { role: 'system', content: TRANSLATE_PROMPT },
-        { role: 'user', content: JSON.stringify(sentences) },
-      ], max_tokens: Math.min(8192, 256 + sentences.length * 130), temperature: 0.1 });
-      const parsed = parseTranslations(output, sentences.length);
-      if (parsed) return parsed;
-    } catch (e) { console.error('Translation model failed', model, e); }
-  }
-  return null;
-}
-async function translate({ env, request, user }) {
-  const body = await readBody(request);
-  const { part, kind, index, sentences } = body;
-  if (!Number.isInteger(part) || !Number.isInteger(index) || !['unit', 'extra'].includes(kind) ||
-      !Array.isArray(sentences) || sentences.length < 1 || sentences.length > 60 ||
-      sentences.some(s => typeof s !== 'string' || !s.trim() || s.length > 600))
-    throw bad('Send 1 to 60 sentences, each at most 600 characters, from a valid study page.');
-  const entry = kind === 'unit' ? PARTS[part - 1]?.units[index] : PARTS[part - 1]?.extras[index];
-  if (!entry) throw bad('Study page not found.');
-  const p = (await computeProgress(env, user.id, user.role === 'admin')).find(x => x.exam === part);
-  if (!p.unlocked) throw new HttpError(403, lockMessage(p));
-  const rateKey = 'translate:' + user.id;
-  if (await throttleCount(env, rateKey, 3600) >= 300)
-    throw new HttpError(429, 'Translation limit reached. Please try again in an hour.');
-  await throttleHit(env, rateKey);
-  if (!env.AI) throw new HttpError(503, 'Arabic translation is unavailable in this local environment.');
-  const normalized = sentences.map(s => s.trim().replace(/\s+/g, ' '));
-  const keys = await Promise.all(normalized.map(sha256));
-  const unique = [...new Map(keys.map((key, i) => [key, normalized[i]])).entries()];
-  const cached = new Map();
-  for (let i = 0; i < unique.length; i += 50) {
-    const batch = unique.slice(i, i + 50).map(x => x[0]);
-    const rows = await env.DB.prepare(`SELECT key, ar FROM translations WHERE key IN (${batch.map(() => '?').join(',')})`).bind(...batch).all();
-    for (const row of rows.results) cached.set(row.key, row.ar);
-  }
-  const misses = unique.filter(([key]) => !cached.has(key));
-  if (misses.length) {
-    // Small parallel batches keep each model call fast; a failed batch retries sentence by sentence.
-    const chunks = [];
-    for (let i = 0; i < misses.length; i += 12) chunks.push(misses.slice(i, i + 12).map(x => x[1]));
-    const translated = (await Promise.all(chunks.map(async (chunk) =>
-      (await aiTranslate(env, chunk)) ||
-      Promise.all(chunk.map(async (s) => (await aiTranslate(env, [s]))?.[0] || null))))).flat();
-    for (let i = 0; i < misses.length; i++) {
-      const ar = translated[i]?.trim();
-      if (!ar) continue;
-      const key = misses[i][0];
-      cached.set(key, ar);
-      await env.DB.prepare('INSERT OR IGNORE INTO translations(key, ar, created_at) VALUES (?1, ?2, ?3)').bind(key, ar, now()).run();
-    }
-  }
-  return json({ translations: keys.map(key => cached.get(key) || null) });
-}
 const ROUTES = [
   ['POST', /^\/api\/register$/, 'public', register],
   ['POST', /^\/api\/login$/, 'public', login],
@@ -849,7 +783,6 @@ const ROUTES = [
   ['GET', /^\/api\/content\/(\d+)$/, 'user', content],
   ['GET', /^\/api\/learn\/(\d+)\/(\d+)$/, 'user', learn],
   ['GET', /^\/api\/extra\/(\d+)\/(\d+)$/, 'user', extra],
-  ['POST', /^\/api\/translate$/, 'user', translate],
   ['POST', /^\/api\/exams\/(\d+)\/start$/, 'user', startExam],
   ['POST', /^\/api\/attempts\/(\d+)\/submit$/, 'user', submitAttempt],
   ['GET', /^\/api\/attempts\/(\d+)$/, 'user', getAttempt],
