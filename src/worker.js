@@ -66,9 +66,9 @@ function sessionCookie(url, token, maxAge) {
   return `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
 }
 
-async function readBody(request) {
+async function readBody(request, maxBytes = 200000, sizeStatus = 413) {
   const len = +(request.headers.get('Content-Length') || 0);
-  if (len > 200000) throw new HttpError(413, 'Request too large.');
+  if (len > maxBytes) throw new HttpError(sizeStatus, 'Request too large.');
   try { const b = await request.json(); return b && typeof b === 'object' ? b : {}; }
   catch { throw bad('Invalid JSON body.'); }
 }
@@ -715,11 +715,20 @@ async function adminUser({ env, params }) {
   return json({ user: u, exams, attempts });
 }
 
+async function protectOwnerAccount(env, user, id) {
+  // Only the owner account itself may change or delete an allowlisted owner account.
+  const target = await env.DB.prepare('SELECT email FROM users WHERE id = ?1').bind(id).first();
+  if (target && adminEmails(env).includes(String(target.email).toLowerCase()) && user.id !== id) {
+    throw new HttpError(403, 'The owner account can only be changed by its owner.');
+  }
+}
+
 async function adminSetRole({ env, user, params, request }) {
   const id = +params[0];
   const { role } = await readBody(request);
   if (role !== 'user' && role !== 'admin') throw bad('Invalid role.');
   if (id === user.id) throw bad('You cannot change your own role.');
+  await protectOwnerAccount(env, user, id);
   const r = await env.DB.prepare('UPDATE users SET role = ?1 WHERE id = ?2').bind(role, id).run();
   if (!r.meta.changes) throw new HttpError(404, 'User not found.');
   return json({ ok: true });
@@ -749,8 +758,9 @@ async function adminResetProgress({ env, params }) {
   return json({ ok: true });
 }
 
-async function adminSetPassword({ env, params, request }) {
+async function adminSetPassword({ env, user, params, request }) {
   const id = +params[0];
+  await protectOwnerAccount(env, user, id);
   const { password } = await readBody(request);
   if (typeof password !== 'string' || password.length < 8 || password.length > 200) throw bad('Password must be at least 8 characters.');
   const salt = randHex(16);
@@ -764,6 +774,7 @@ async function adminSetPassword({ env, params, request }) {
 async function adminDeleteUser({ env, user, params }) {
   const id = +params[0];
   if (id === user.id) throw bad('You cannot delete your own account.');
+  await protectOwnerAccount(env, user, id);
   const r = await env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(id).run();
   if (!r.meta.changes) throw new HttpError(404, 'User not found.');
   return json({ ok: true });
@@ -772,7 +783,48 @@ async function adminDeleteUser({ env, user, params }) {
 /* ------------------------------------------------------------------ */
 /* router                                                              */
 /* ------------------------------------------------------------------ */
+function requirePracticeOwner(env, user) {
+  if (user?.role !== 'admin' || !adminEmails(env).includes(user.email)) {
+    throw new HttpError(403, 'Owner account required.');
+  }
+}
+
+async function getPracticeState({ env, user }) {
+  const row = await env.DB.prepare('SELECT data, updated_at FROM practice_state WHERE user_id = ?1')
+    .bind(user.id).first();
+  return json({ data: row ? JSON.parse(row.data) : null, updated_at: row?.updated_at ?? null });
+}
+
+async function savePracticeState({ env, request, user }) {
+  const { data } = await readBody(request, 1100000, 400);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw bad('Data must be an object.');
+  const serialized = JSON.stringify(data);
+  if (serialized.length > 180000) throw bad('Practice state is too large.');
+
+  // The page sends its last read revision so concurrent uploads can merge and retry.
+  const revision = request.headers.get('If-Match');
+  if (revision === null) throw new HttpError(428, 'If-Match revision is required.');
+  const expected = Number(revision);
+  if (!/^\d+$/.test(revision) || !Number.isSafeInteger(expected)) {
+    throw bad('Invalid practice state revision.');
+  }
+  const row = await env.DB.prepare(
+    `INSERT INTO practice_state (user_id, data, updated_at)
+       SELECT ?1, ?2, ?3 WHERE ?4 = 0
+         OR EXISTS (SELECT 1 FROM practice_state WHERE user_id = ?1)
+     ON CONFLICT(user_id) DO UPDATE SET
+       data = excluded.data,
+       updated_at = MAX(practice_state.updated_at + 1, excluded.updated_at)
+     WHERE practice_state.updated_at = ?4
+     RETURNING updated_at`)
+    .bind(user.id, serialized, Date.now(), expected).first();
+  if (!row) throw new HttpError(409, 'Practice state changed. Read it again before saving.');
+  return json({ ok: true, updated_at: row.updated_at });
+}
+
 const ROUTES = [
+  ['GET', /^\/api\/practice-state$/, 'owner', getPracticeState],
+  ['POST', /^\/api\/practice-state$/, 'owner', savePracticeState],
   ['POST', /^\/api\/register$/, 'public', register],
   ['POST', /^\/api\/login$/, 'public', login],
   ['POST', /^\/api\/google$/, 'public', googleLogin],
@@ -796,9 +848,41 @@ const ROUTES = [
   ['POST', /^\/api\/admin\/users\/(\d+)\/delete$/, 'admin', adminDeleteUser],
 ];
 
+async function practiceQuestions(request, env, url) {
+  if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, 'Method not allowed.');
+  const user = await currentUser(env, request);
+  if (!user) {
+    return new Response(request.method === 'HEAD' ? null :
+      '<html lang="ar" dir="rtl"><meta charset="utf-8"><title>أسئلة PL-300</title><p>سجّل دخول بحساب الإدارة وبعدين افتح رابط الأسئلة تاني.</p><a href="/#/login">تسجيل الدخول</a></html>', {
+      status: 401,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
+  requirePracticeOwner(env, user);
+  const asset = await env.ASSETS.fetch(new Request(url, request));
+  const response = new Response(asset.body, asset);
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
-  if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname.replace(/%(?![\da-f]{2})/gi, '%25'));
+  } catch {
+    throw bad('Invalid URL path.');
+  }
+  // Classify assets after decoding. Reject ambiguous encodings before delegating to ASSETS.
+  if (/[\\\u0000-\u001f\u007f]|%[\da-f]{2}/i.test(pathname) || pathname.split('/').some((part) => part === '.' || part === '..')) {
+    throw bad('Invalid URL path.');
+  }
+  pathname = pathname.replace(/\/{2,}/g, '/');
+  if (pathname.startsWith('/api/practice-413/')) {
+    url.pathname = pathname;
+    return practiceQuestions(request, env, url);
+  }
+  if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     // CSRF: same-origin only, and a JSON content type (forces a CORS preflight cross-site).
@@ -813,7 +897,8 @@ async function handle(request, env) {
     const m = url.pathname.match(re);
     if (!m) continue;
     const user = await currentUser(env, request);
-    if (access !== 'public' && !user) throw new HttpError(401, 'Please sign in.');
+    if (access === 'owner') requirePracticeOwner(env, user);
+    else if (access !== 'public' && !user) throw new HttpError(401, 'Please sign in.');
     if (access === 'admin' && user.role !== 'admin') throw new HttpError(403, 'Admins only.');
     return fn({ env, request, url, user, params: m.slice(1) });
   }

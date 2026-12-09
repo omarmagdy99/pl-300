@@ -7,6 +7,7 @@ node_modules/
 src/questions.js
 PL-300_Prepare-the-data.html
 /index.html
+/public/api/practice-413/
 
 # Never commit credentials / recovery codes
 Backup-codes*.txt
