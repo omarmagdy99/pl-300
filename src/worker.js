@@ -852,11 +852,15 @@ async function practiceQuestions(request, env, url) {
   if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, 'Method not allowed.');
   const user = await currentUser(env, request);
   if (!user) {
-    return new Response(request.method === 'HEAD' ? null :
-      '<html lang="ar" dir="rtl"><meta charset="utf-8"><title>أسئلة PL-300</title><p>سجّل دخول بحساب الإدارة وبعدين افتح رابط الأسئلة تاني.</p><a href="/#/login">تسجيل الدخول</a></html>', {
-      status: 401,
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-    });
+    // Logged-out visit to the page itself: send the visitor to the styled sign-in screen,
+    // which brings them back here after login. Images and other files just get 401.
+    if (url.pathname.endsWith('.html')) {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: '/?next=practice#/login', 'Cache-Control': 'no-store' },
+      });
+    }
+    return new Response(null, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
   requirePracticeOwner(env, user);
   const asset = await env.ASSETS.fetch(new Request(url, request));

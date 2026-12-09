@@ -303,11 +303,16 @@ function viewAuth(mode){
     try{
       const body={email:$('#em').value,password:$('#pw').value};if(reg)body.name=$('#nm').value;
       const r=await api(reg?'/register':'/login','POST',body);
-      state.me=r.user;renderHeader();go('#/dashboard');
+      state.me=r.user;renderHeader();afterLogin();
     }catch(x){er.textContent=x.message;er.hidden=false;b.disabled=false}
   };
   (reg?$('#nm'):$('#em')).focus();
   mountGoogle(reg);
+}
+// After sign-in, return to the practice page if that is where the visitor came from (fixed target, no open redirect).
+function afterLogin(){
+  if(new URLSearchParams(location.search).get('next')==='practice'){location.replace('/api/practice-413/questions.html');return}
+  go('#/dashboard');
 }
 function loadGsi(){return new Promise((res,rej)=>{
   if(window.google&&google.accounts&&google.accounts.id)return res();
@@ -318,7 +323,7 @@ async function mountGoogle(reg){
     await loadGsi();
     google.accounts.id.initialize({client_id:state.gid,ux_mode:'popup',callback:async r=>{
       const er=$('#ae');
-      try{const u=await api('/google','POST',{credential:r.credential});state.me=u.user;renderHeader();go('#/dashboard')}
+      try{const u=await api('/google','POST',{credential:r.credential});state.me=u.user;renderHeader();afterLogin()}
       catch(x){if(er){er.textContent=x.message;er.hidden=false}else toast(x.message)}
     }});
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',shape:'rectangular',text:reg?'signup_with':'signin_with',width:Math.min(340,box.clientWidth||340)});
@@ -759,7 +764,7 @@ async function route(){
   if(E&&a!=='exam'){/* leaving an exam page: attempt stays open on the server and resumes later */E=null}
   renderHeader();
   if(!state.me){a==='register'?viewAuth('register'):viewAuth('login');return}
-  if(!a||a==='login'||a==='register'){location.replace('#/dashboard');return}
+  if(!a||a==='login'||a==='register'){if(new URLSearchParams(location.search).get('next')==='practice')return afterLogin();location.replace('#/dashboard');return}
   try{
     if(a==='dashboard')await viewDashboard();
     else if(a==='part')await viewPart(+b||1,parts[2]?.startsWith('x')?0:parts[2]===undefined?0:+parts[2],parts[2]?.startsWith('x')?+parts[2].slice(1):null);
