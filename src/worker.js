@@ -854,7 +854,7 @@ async function practiceQuestions(request, env, url) {
   if (!user) {
     // Logged-out visit to the page itself: send the visitor to the styled sign-in screen,
     // which brings them back here after login. Images and other files just get 401.
-    if (url.pathname.endsWith('.html')) {
+    if (['/api/practice-413/questions', '/api/practice-413/questions.html'].includes(url.pathname)) {
       return new Response(null, {
         status: 302,
         headers: { Location: '/?next=practice#/login', 'Cache-Control': 'no-store' },
