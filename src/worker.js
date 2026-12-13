@@ -783,12 +783,6 @@ async function adminDeleteUser({ env, user, params }) {
 /* ------------------------------------------------------------------ */
 /* router                                                              */
 /* ------------------------------------------------------------------ */
-function requirePracticeOwner(env, user) {
-  if (user?.role !== 'admin' || !adminEmails(env).includes(user.email)) {
-    throw new HttpError(403, 'Owner account required.');
-  }
-}
-
 async function getPracticeState({ env, user }) {
   const row = await env.DB.prepare('SELECT data, updated_at FROM practice_state WHERE user_id = ?1')
     .bind(user.id).first();
@@ -823,8 +817,8 @@ async function savePracticeState({ env, request, user }) {
 }
 
 const ROUTES = [
-  ['GET', /^\/api\/practice-state$/, 'owner', getPracticeState],
-  ['POST', /^\/api\/practice-state$/, 'owner', savePracticeState],
+  ['GET', /^\/api\/practice-state$/, 'practice', getPracticeState],
+  ['POST', /^\/api\/practice-state$/, 'practice', savePracticeState],
   ['POST', /^\/api\/register$/, 'public', register],
   ['POST', /^\/api\/login$/, 'public', login],
   ['POST', /^\/api\/google$/, 'public', googleLogin],
@@ -862,10 +856,20 @@ async function practiceQuestions(request, env, url) {
     }
     return new Response(null, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
-  requirePracticeOwner(env, user);
   const asset = await env.ASSETS.fetch(new Request(url, request));
   const response = new Response(asset.body, asset);
   response.headers.set('Cache-Control', 'private, no-store');
+  if (asset.status === 200 && asset.headers.get('Content-Type')?.startsWith('text/html')) {
+    response.headers.delete('ETag');
+    return new HTMLRewriter().on('html', {
+      element(el) {
+        el.setAttribute('data-practice-user', String(user.id));
+        // Only the original owner could have saved progress before account separation.
+        if (user.role === 'admin' && adminEmails(env)[0] === user.email)
+          el.setAttribute('data-practice-legacy', '1');
+      },
+    }).transform(response);
+  }
   return response;
 }
 
@@ -901,8 +905,10 @@ async function handle(request, env) {
     const m = url.pathname.match(re);
     if (!m) continue;
     const user = await currentUser(env, request);
-    if (access === 'owner') requirePracticeOwner(env, user);
-    else if (access !== 'public' && !user) throw new HttpError(401, 'Please sign in.');
+    if (access !== 'public' && !user) throw new HttpError(401, 'Please sign in.');
+    // Reject stale tabs after a different user signs in. SQL always uses the session user.
+    if (access === 'practice' && request.headers.get('X-Practice-User') !== String(user.id))
+      throw new HttpError(412, 'Reload practice for the active account.');
     if (access === 'admin' && user.role !== 'admin') throw new HttpError(403, 'Admins only.');
     return fn({ env, request, url, user, params: m.slice(1) });
   }

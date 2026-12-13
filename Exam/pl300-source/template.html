@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PL-300 — 413 سؤال بالإجابات</title>
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--ink:#1d2330;--muted:#667085;--line:#e3e6eb;
+  --accent:#d39b00;--accent-ink:#5a4200;--ok:#12805c;--ok-bg:#e7f6ef;--warn:#b54708;--warn-bg:#fef3e7;
+  --chip:#eef0f3;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14161b;--card:#1d2027;--ink:#e6e8ec;--muted:#98a0ad;--line:#2d313a;
+  --accent:#f2c230;--accent-ink:#f2c230;--ok:#4cc79a;--ok-bg:#163428;--warn:#f5a55c;--warn-bg:#3a2614;--chip:#262a33}
+  .q img{background:#fff}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.bar{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:17px;margin:0 0 0 auto;white-space:nowrap}
+h1 small{color:var(--muted);font-weight:400}
+input,select,button{font:inherit;color:inherit}
+input[type=search],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+input[type=search]{width:210px}
+input[type=number]{width:90px}
+button{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1d1600;font-weight:600}
+.count{color:var(--muted);font-size:13px;width:100%;max-width:980px;margin:0 auto;padding:0 16px 8px}
+main{max-width:980px;margin:0 auto;padding:16px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 16px;overflow:hidden;scroll-margin-top:110px}
+.qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);direction:ltr}
+.qn{font-weight:700;font-size:16px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.tag.t-hotspot{background:#e8f0fe;color:#1a56c4}.tag.t-drag{background:#f3e8ff;color:#7a3fc2}.tag.t-mcq{background:#e9f7ef;color:#12805c}
+@media (prefers-color-scheme:dark){.tag.t-hotspot{background:#1b2a45;color:#8db4ff}.tag.t-drag{background:#2c1f40;color:#c9a2ff}.tag.t-mcq{background:#163428;color:#4cc79a}}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.star{margin-left:auto;background:none;border:none;font-size:20px;line-height:1;padding:0 4px;color:var(--muted)}
+.star.on{color:var(--accent)}
+.qb{padding:14px;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.qb img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0;display:block}
+details.case{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+details.case summary{cursor:pointer;font-weight:600;direction:rtl;text-align:right}
+.choices{list-style:none;padding:0;margin:12px 0 0}
+.choice-row{position:relative;display:flex;align-items:start;gap:10px;min-height:44px;margin:6px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px}
+.choice-row > div{min-width:0}
+.choice{position:absolute;inset:0;width:100%;background:transparent;border:1px solid transparent}
+.choice:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.choices .l{font-weight:700;min-width:20px}
+.choice-row.picked{border-color:var(--accent);box-shadow:inset 4px 0 var(--accent);background:var(--chip)}
+.show .choice-row.ok{border-color:var(--ok);background:var(--ok-bg)}
+.show .choice-row.ok .l{color:var(--ok)}
+.show .choice-row.wrong{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.pick-hint{margin:12px 0 0;text-align:right;color:var(--muted)}
+.result.ok{color:var(--ok);background:var(--ok-bg)}
+.qf .feedback{align-self:center;font-weight:600}
+.feedback.ok{color:var(--ok)}
+.feedback.wrong{color:var(--warn)}
+.ans{display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.show .ans{display:block}
+.ans .lbl{font-weight:700;color:var(--ok);direction:rtl;text-align:right}
+.ans .letters{font-size:20px;font-weight:800;color:var(--ok);letter-spacing:2px}
+.votes{margin-top:8px;direction:rtl;text-align:right;font-size:13px;color:var(--muted)}
+.vrow{display:flex;align-items:center;gap:8px;direction:ltr;margin:3px 0;max-width:360px}
+.vrow span{width:18px;font-weight:600}
+.vtrack{flex:1;height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
+.vbar{height:100%;background:var(--muted)}
+.vbar.win{background:var(--ok)}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;margin-top:8px;direction:rtl;text-align:right;font-size:14px}
+.qf{padding:0 14px 14px;direction:rtl}
+.empty{text-align:center;color:var(--muted);padding:40px}
+/* ---- Microsoft-style answer area ---- */
+.ia{margin:12px 0;border:1px solid #c8c8c8;background:#fff;color:#1b1b1b;font-family:"Segoe UI",Arial,sans-serif;font-size:14px;border-radius:2px}
+.ia-h{background:#f2f2f2;border-bottom:1px solid #c8c8c8;padding:6px 12px;font-weight:600}
+.ia-b{padding:14px 16px;overflow-x:auto}
+.ia select{font:inherit;color:#1b1b1b;background:#fff;border:1px solid #8a8a8a;border-radius:0;padding:3px 6px;min-width:110px;max-width:100%}
+.ia pre.ia-code{font:13px/1.9 Consolas,"Courier New",monospace;white-space:pre-wrap;margin:0}
+.ia pre.ia-code select{font:12px Consolas,monospace;min-width:60px}
+.ia-grid td{padding:5px 10px 5px 0;vertical-align:middle}
+.ia-grid td:first-child{text-align:right;font-weight:600}
+.ia table.yn{border-collapse:collapse;width:100%}
+.ia table.yn th{text-align:left;padding:6px 8px;border-bottom:1px solid #c8c8c8}
+.ia table.yn th.c,.ia table.yn td.c{text-align:center;width:60px}
+.ia table.yn td{padding:8px;border-bottom:1px solid #eee;vertical-align:middle}
+.ia input[type=radio]{width:24px;height:24px;accent-color:#0067b8;cursor:pointer}
+.dd-wrap{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.dd-pool{min-width:190px;flex:0 0 auto}
+.dd-pool h4,.dd-area h4{margin:0 0 8px;font-size:14px}
+.dd-area{flex:1;min-width:260px}
+.chip{border:1px solid #8a8a8a;background:#fff;padding:7px 10px;margin:0 0 6px;cursor:grab;user-select:none;min-height:34px}
+.chip.sel{outline:2px solid #0067b8;background:#e5f1fb}
+.chip.used{opacity:.45}
+.slot{border:1px dashed #8a8a8a;min-height:34px;min-width:150px;padding:6px 10px;background:#fafafa;cursor:pointer}
+.slot.filled{border-style:solid;background:#fff}
+.slot.over{background:#e5f1fb;border-color:#0067b8}
+.mt{border-collapse:collapse}
+.mt th{text-align:left;padding:4px 12px 8px 0;font-size:13px}
+.mt td{padding:4px 12px 4px 0;vertical-align:middle;font-family:Consolas,monospace;font-size:13px}
+.mt td.s{font-family:"Segoe UI",Arial,sans-serif}
+.ord-list{counter-reset:o;min-height:60px;border:1px dashed #c8c8c8;padding:6px}
+.ord-item{display:flex;gap:8px;align-items:center;border:1px solid #8a8a8a;padding:6px 8px;margin-bottom:6px;background:#fff}
+.ord-item .no{font-weight:700;color:#0067b8;min-width:18px}
+.ord-item .tx{flex:1}
+.ord-item button{padding:0 7px;font-size:12px;background:#f2f2f2;border:1px solid #c8c8c8;border-radius:0;color:#1b1b1b}
+.ia .good{outline:2px solid #107c10!important;background:#dff6dd!important}
+.ia .bad{outline:2px solid #c50f1f!important;background:#fde7e9!important}
+.ia-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;direction:rtl}
+.ia-actions .res{align-self:center;font-weight:600}
+.ans-sum{direction:ltr;text-align:left;margin:6px 0}
+.ans-sum li{margin:3px 0}
+details.orig summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+.tag.t-fix{background:var(--ok-bg);color:var(--ok)}
+.note.fix{background:var(--ok-bg);color:var(--ok)}
+.note.fix b{color:inherit}
+.tag.t-ia{background:#e5f1fb;color:#0067b8}
+/* ---- explanation modal ---- */
+.qf{display:flex;gap:8px;flex-wrap:wrap}
+.qf button,.ia-actions button{direction:ltr;unicode-bidi:isolate}
+button.exp-btn{background:#e5f1fb;border-color:#9cc8ef;color:#0b4f8a;font-weight:600}
+@media (prefers-color-scheme:dark){button.exp-btn{background:#16324d;border-color:#2c5a85;color:#9fcbf5}}
+.qn.clickable{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.6);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.open{display:flex}
+.mbox{background:var(--card);color:var(--ink);border-radius:14px;max-width:760px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.mhead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);direction:ltr}
+.mhead h3{margin:0;font-size:16px;flex:1}
+.mhead .mans{font-size:13px;color:var(--ok);font-weight:700}
+.mhead button{font-size:18px;line-height:1;padding:4px 10px}
+.mbody{overflow:auto;padding:4px 20px 18px}
+.msec h4{margin:16px 0 6px;font-size:13px;color:var(--muted);letter-spacing:.3px}
+.msec .txt{font-size:15px;line-height:1.75}
+.msec.en{direction:ltr;text-align:left}
+.msec.ar{direction:rtl;text-align:right;border-top:1px dashed var(--line);margin-top:14px}
+.msec.ar .txt{font-size:16px}
+.msec code{background:var(--chip);padding:1px 5px;border-radius:4px;font:13px Consolas,monospace;direction:ltr;unicode-bidi:embed}
+.msec.ar b,.msec.ar code{unicode-bidi:plaintext}
+.msec .bl{display:block;padding-inline-start:14px;text-indent:-10px}
+#top{position:fixed;bottom:18px;left:18px;border-radius:999px;width:44px;height:44px;padding:0;font-size:18px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+[hidden]{display:none!important}
+button:disabled{cursor:default}
+.mode[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.mode,.qf button,.ia-actions button,.star,#scope{min-height:44px}
+.star{min-width:44px}
+.study-settings{padding-top:0}
+.study-settings label{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding-inline:4px}
+.study-settings input{width:18px;height:18px;accent-color:var(--accent)}
+.study-progress{padding-bottom:8px}
+.study-progress progress{display:block;width:100%;height:12px;accent-color:var(--ok)}
+.dd-area{min-width:min(100%,260px)}
+.chip,.slot,.ord-item button,.ia select{min-height:44px}
+.ord-item{flex-wrap:wrap}
+.ord-item button{min-width:44px}
+.qh-meta{display:contents}
+#mobile-settings,.study-ia-check{display:none}
+@media(max-width:639px){
+  main{padding:10px 8px 56px}
+  #study{min-height:calc(100dvh - 72px);padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
+  .bar{padding-inline:10px}
+  .count{padding-inline:10px}
+  .mode-bar{flex-wrap:nowrap;gap:5px;padding-block:6px}
+  .mode-bar h1{display:none}
+  .mode{flex:none;min-height:36px;padding:4px 7px;white-space:nowrap;font-size:13px}
+  #sync{min-width:0;margin-inline-start:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
+  .study-progress{padding-bottom:5px}
+  .study-progress progress{appearance:none;height:5px;border:0;border-radius:999px;background:var(--line);overflow:hidden}
+  .study-progress progress::-webkit-progress-bar{background:var(--line)}
+  .study-progress progress::-webkit-progress-value{background:var(--ok);border-radius:999px}
+  .study-progress progress::-moz-progress-bar{background:var(--ok);border-radius:999px}
+  #progress-text{font-size:12px;line-height:1.4;margin-top:4px}
+  #mobile-settings{display:block;margin:6px 8px 0;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+  #mobile-settings summary{cursor:pointer;min-height:44px;padding:10px}
+  #mobile-settings #today{padding:0 10px 8px;color:var(--muted);font-size:13px}
+  #count{padding-top:4px;padding-bottom:0}
+  #search,#type{width:100%}
+  .qh,.qb,.qf{padding-inline:10px}
+  .qh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px}
+  .qh-meta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;align-self:center}
+  .qh .star{margin:0}
+  .ia-b{padding-inline:8px}
+  .ia-grid,.ia-grid tbody,.ia-grid tr,.ia-grid td{display:block;width:100%}
+  .ia-grid tr{padding:6px 0 10px;border-bottom:1px solid #eee}
+  .ia-grid tr:last-child{border-bottom:0}
+  .ia-grid td{padding:0}
+  .ia-grid td:first-child{text-align:left;margin-bottom:6px}
+  .ia-grid select{width:100%;font-size:16px}
+  .ia table.yn th.c,.ia table.yn td.c{width:44px;padding-inline:2px}
+  .mt td,.mt th{padding-right:6px}
+  .dd-wrap{gap:12px}
+  #study .qf{position:fixed;inset:auto 0 0;z-index:6;flex-wrap:nowrap;align-items:center;gap:6px;
+    padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
+    background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+  #study .qf button{flex:none;min-width:60px;white-space:nowrap}
+  #study .qf .next{order:-1}
+  #study .qf .feedback{order:99;flex:1;min-width:0;font-size:13px;text-align:left}
+  #study .qf .feedback:empty{visibility:hidden}
+  #study .study-ia-check{display:inline-block}
+  #study .ia-actions [data-a="check"]{display:none}
+}
+@media print{header,#mobile-settings,#top,.qf,.star{display:none}.q{break-inside:avoid}.ans{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar mode-bar">
+    <h1>PL-300 <small>— 413 سؤال بالإجابات</small></h1>
+    <button id="all-mode" class="mode" aria-pressed="true">📚 All questions</button>
+    <button id="study-mode" class="mode" aria-pressed="false">🎯 Study mode</button>
+    <small id="sync" role="status"></small>
+  </div>
+  <div id="list-controls" class="bar">
+    <input type="search" id="search" placeholder="ابحث في الأسئلة… (مثلاً DAX)">
+    <select id="type">
+      <option value="">كل الأنواع</option>
+      <option value="mcq">اختيار من متعدد</option>
+      <option value="hotspot">HOTSPOT</option>
+      <option value="drag">DRAG DROP</option>
+      <option value="case">دراسات حالة</option>
+      <option value="star">اللي علّمت عليها ★</option>
+      <option value="wrong">❌ اللي غلطت فيها آخر مرة</option>
+      <option value="unanswered">لسه ماحلّتهاش</option>
+      <option value="warn">الإجابة مختلفة عن تصويت الناس</option>
+      <option value="fixed">✏️ اللي اتصحّحت</option>
+      <option value="disputed">🤔 محل خلاف</option>
+    </select>
+    <input type="number" id="jump" min="1" max="413" placeholder="روح لسؤال #">
+    <button id="toggle" class="primary">Hide all answers</button>
+  </div>
+  <div class="count" id="count"></div>
+  <div id="study-controls" hidden>
+    <div class="bar study-settings" id="study-settings" hidden>
+      <select id="scope" aria-label="الأسئلة اللي هتذاكرها">
+        <option value="all">كل الأسئلة</option>
+        <option value="star">اللي علّمت عليها ★</option>
+        <option value="wrong">اللي غلطت فيها آخر مرة</option>
+      </select>
+      <label><input id="shuffle" type="checkbox">ترتيب عشوائي</label>
+    </div>
+    <div class="count study-progress">
+      <progress id="mastery" max="413" value="0" aria-label="تقدّم المذاكرة"></progress>
+      <div id="progress-text"></div>
+      <div id="today" hidden></div>
+    </div>
+  </div>
+</header>
+<details id="mobile-settings">
+  <summary>⚙️ إعدادات</summary>
+</details>
+<main id="list"></main>
+<main id="study" hidden></main>
+<button id="top" title="لفوق">↑</button>
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="mbox">
+    <div class="mhead"><h3 id="mtitle"></h3><span class="mans" id="mans"></span><button id="mclose" title="Close / قفل">×</button></div>
+    <div class="mbody">
+      <div class="msec en"><h4>EXPLANATION</h4><div class="txt" id="men"></div></div>
+      <div class="msec ar"><h4>الشرح بالعربي</h4><div class="txt" id="mar"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+const Q = /*__DATA__*/[];
+const TYPE_LABEL = {mcq:"Multiple choice", hotspot:"HOTSPOT", drag:"DRAG DROP", other:"Other"};
+const TOTAL = 413;
+const account = document.documentElement.dataset.practiceUser;
+const canSync = location.protocol === "https:" || location.protocol === "http:";
+if (canSync && !account) throw Error("Missing practice account");
+const STATE_KEY = "pl300-practice-state" + (account ? ":" + account : "");
+const byNumber = new Map(Q.map(q => [q.n, q]));
+const $ = id => document.getElementById(id);
+const list = $("list");
+const studyView = $("study");
+let studying = false;
+let showAll = true;
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- Interactive answer areas (Microsoft exam style) ---------- */
+function answerSummary(ia){
+  if (ia.kind === "dropdown") {
+    const picks = ia.dd.map(d => d.opts[d.ans]);
+    if (ia.code) {
+      let i = 0;
+      const code = esc(ia.tpl).replace(/\{(\d+)\}/g, (m, k) => `<b style="color:var(--ok)">${esc(picks[+k])}</b>`);
+      return `<pre class="ans-sum" style="white-space:pre-wrap;font:13px/1.7 Consolas,monospace">${code}</pre>`;
+    }
+    const filled = ia.tpl.replace(/\{(\d+)\}/g, (m, k) => `<b style="color:var(--ok)">[${esc(picks[+k])}]</b>`);
+    return `<div class="ans-sum">${filled}</div>`;
+  }
+  if (ia.kind === "yesno")
+    return `<ul class="ans-sum">${ia.st.map((s, i) => `<li>${esc(s)} — <b style="color:var(--ok)">${ia.ans[i] ? "Yes" : "No"}</b></li>`).join("")}</ul>`;
+  if (ia.kind === "match" && ia.tpl) {
+    const fill = k => `<b style="color:var(--ok)">[${esc(ia.values[ia.ans[+k]] ?? "")}]</b>`;
+    return ia.code
+      ? `<pre class="ans-sum" style="white-space:pre-wrap;font:13px/1.7 Consolas,monospace">${esc(ia.tpl).replace(/\{(\d+)\}/g, (m, k) => fill(k))}</pre>`
+      : `<div class="ans-sum">${ia.tpl.replace(/\{(\d+)\}/g, (m, k) => fill(k))}</div>`;
+  }
+  if (ia.kind === "match")
+    return `<ul class="ans-sum">${ia.targets.map((t, i) => `<li>${esc(t.split(" | ").join(" → "))} → <b style="color:var(--ok)">${esc(ia.values[ia.ans[i]])}</b></li>`).join("")}</ul>`;
+  if (ia.kind === "order")
+    return `<ol class="ans-sum">${ia.ans.map(k => `<li><b style="color:var(--ok)">${esc(ia.items[k])}</b></li>`).join("")}</ol>`;
+  return "";
+}
+
+function buildIA(slot, ia, onGrade, inStudy){
+  const box = document.createElement("div");
+  box.className = "ia";
+  box.innerHTML = `<div class="ia-h">Answer Area</div><div class="ia-b"></div>`;
+  const body = box.querySelector(".ia-b");
+  const actions = document.createElement("div");
+  actions.className = "ia-actions";
+  actions.innerHTML = `<button data-a="check" class="primary">Check</button>
+    <button data-a="show" ${inStudy ? "hidden" : ""}>Show answer</button>
+    <button data-a="reset">Clear</button><span class="res" aria-live="polite"></span>`;
+  slot.replaceWith(box);
+  box.after(actions);
+  const res = actions.querySelector(".res");
+  const checkButton = actions.querySelector('[data-a="check"]');
+
+  let state, selected = null;
+  const fresh = () => {
+    if (ia.kind === "match") return ia.ans.map(() => null);
+    if (ia.kind === "order") return [];
+    return null;
+  };
+  state = fresh();
+
+  function draw(){
+    res.textContent = "";
+    if (ia.kind === "dropdown") {
+      const sel = (k) => `<select data-k="${k}"><option value=""></option>${ia.dd[k].opts.map((o, i) => `<option value="${i}">${esc(o)}</option>`).join("")}</select>`;
+      body.innerHTML = ia.code
+        ? `<pre class="ia-code">${esc(ia.tpl).replace(/\{(\d+)\}/g, (m, k) => sel(+k))}</pre>`
+        : ia.tpl.replace(/\{(\d+)\}/g, (m, k) => sel(+k));
+    } else if (ia.kind === "yesno") {
+      body.innerHTML = `<table class="yn"><tr><th>Statements</th><th class="c">Yes</th><th class="c">No</th></tr>${ia.st.map((s, i) =>
+        `<tr data-k="${i}"><td>${esc(s)}</td><td class="c"><input type="radio" name="yn${uid}-${i}" value="1"></td><td class="c"><input type="radio" name="yn${uid}-${i}" value="0"></td></tr>`).join("")}</table>`;
+    } else if (ia.kind === "match" && ia.tpl) {
+      const box = k => `<span class="slot ${state[k] != null ? "filled" : ""}" data-t="${k}" style="display:inline-block;vertical-align:middle">${state[k] != null ? esc(ia.values[state[k]]) : "&nbsp;"}</span>`;
+      const area = ia.code
+        ? `<pre class="ia-code">${esc(ia.tpl).replace(/\{(\d+)\}/g, (m, k) => box(+k))}</pre>`
+        : ia.tpl.replace(/\{(\d+)\}/g, (m, k) => box(+k));
+      body.innerHTML = `<div class="dd-wrap">
+        <div class="dd-pool"><h4>${esc(ia.valuesTitle || "Values")}</h4>${ia.values.map((v, i) =>
+          `<div class="chip ${selected === i ? "sel" : ""}" draggable="true" data-v="${i}">${esc(v)}</div>`).join("")}</div>
+        <div class="dd-area"><h4>Answer Area</h4>${area}</div></div>`;
+    } else if (ia.kind === "match") {
+      const head = ia.head ? `<tr>${ia.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>` : "";
+      body.innerHTML = `<div class="dd-wrap">
+        <div class="dd-pool"><h4>${esc(ia.valuesTitle || "Values")}</h4>${ia.values.map((v, i) =>
+          `<div class="chip ${selected === i ? "sel" : ""}" draggable="true" data-v="${i}">${esc(v)}</div>`).join("")}</div>
+        <div class="dd-area"><table class="mt">${head}${ia.targets.map((t, i) =>
+          `<tr>${t.split(" | ").map(c => `<td>${esc(c)}</td>`).join("")}<td class="s"><div class="slot ${state[i] != null ? "filled" : ""}" data-t="${i}">${state[i] != null ? esc(ia.values[state[i]]) : ""}</div></td></tr>`).join("")}</table></div>
+      </div>`;
+    } else if (ia.kind === "order") {
+      body.innerHTML = `<div class="dd-wrap">
+        <div class="dd-pool" style="flex:1"><h4>Actions</h4>${ia.items.map((v, i) => state.includes(i) ? "" :
+          `<div class="chip" draggable="true" data-v="${i}">${esc(v)}</div>`).join("")}</div>
+        <div class="dd-area"><h4>Answer Area</h4><div class="ord-list" data-drop="1">${state.map((k, p) =>
+          `<div class="ord-item" data-p="${p}"><span class="no">${p + 1}</span><span class="tx">${esc(ia.items[k])}</span><button data-m="up" title="لفوق">▲</button><button data-m="down" title="لتحت">▼</button><button data-m="del" title="رجّعه">✕</button></div>`).join("")}</div></div>
+      </div>`;
+    }
+  }
+  const uid = Math.random().toString(36).slice(2, 8);
+
+  function place(target, v){ state[target] = v; selected = null; draw(); }
+
+  body.addEventListener("click", e => {
+    const chip = e.target.closest(".chip"), sl = e.target.closest(".slot"), mv = e.target.closest("[data-m]");
+    if (ia.kind === "match") {
+      if (chip) { selected = selected === +chip.dataset.v ? null : +chip.dataset.v; draw(); }
+      else if (sl) { const t = +sl.dataset.t; if (selected != null) place(t, selected); else { state[t] = null; draw(); } }
+    } else if (ia.kind === "order") {
+      if (chip) { state.push(+chip.dataset.v); draw(); }
+      else if (mv) {
+        const p = +mv.closest(".ord-item").dataset.p, m = mv.dataset.m;
+        if (m === "del") state.splice(p, 1);
+        if (m === "up" && p > 0) [state[p - 1], state[p]] = [state[p], state[p - 1]];
+        if (m === "down" && p < state.length - 1) [state[p + 1], state[p]] = [state[p], state[p + 1]];
+        draw();
+      }
+    }
+  });
+  let dragV = null;
+  body.addEventListener("dragstart", e => { const c = e.target.closest(".chip"); if (c) { dragV = +c.dataset.v; e.dataTransfer.setData("text/plain", c.dataset.v); } });
+  body.addEventListener("dragover", e => { const t = e.target.closest(".slot,[data-drop]"); if (t && dragV != null) { e.preventDefault(); t.classList.add("over"); } });
+  body.addEventListener("dragleave", e => { const t = e.target.closest(".slot,[data-drop]"); if (t) t.classList.remove("over"); });
+  body.addEventListener("drop", e => {
+    const t = e.target.closest(".slot,[data-drop]"); if (!t || dragV == null) return;
+    e.preventDefault();
+    if (ia.kind === "match" && t.dataset.t != null) place(+t.dataset.t, dragV);
+    if (ia.kind === "order") { state.push(dragV); draw(); }
+    dragV = null;
+  });
+
+  function check(){
+    let good = 0, total = 0;
+    const mark = (el, ok) => { el.classList.remove("good", "bad"); el.classList.add(ok ? "good" : "bad"); total++; if (ok) good++; };
+    if (ia.kind === "dropdown") body.querySelectorAll("select").forEach(s => mark(s, s.value !== "" && +s.value === ia.dd[+s.dataset.k].ans));
+    if (ia.kind === "yesno") body.querySelectorAll("tr[data-k]").forEach(r => {
+      const v = r.querySelector("input:checked"); mark(r, !!v && (v.value === "1") === ia.ans[+r.dataset.k]); });
+    if (ia.kind === "match") body.querySelectorAll(".slot").forEach(s => mark(s, state[+s.dataset.t] === ia.ans[+s.dataset.t]));
+    if (ia.kind === "order") {
+      body.querySelectorAll(".ord-item").forEach(it => mark(it, state[+it.dataset.p] === ia.ans[+it.dataset.p]));
+      total = ia.ans.length; good = ia.ans.filter((k, p) => state[p] === k).length;
+      if (state.length > ia.ans.length) good = Math.min(good, Math.max(0, total - (state.length - total)));
+    }
+    res.textContent = good === total ? `✅ ممتاز — ${good} من ${total}` : `❌ ${good} من ${total} صح`;
+    res.style.color = good === total ? "var(--ok)" : "var(--warn)";
+    return total > 0 && good === total;
+  }
+  function showCorrect(){
+    if (ia.kind === "dropdown") { draw(); body.querySelectorAll("select").forEach(s => s.value = ia.dd[+s.dataset.k].ans); }
+    if (ia.kind === "yesno") { draw(); body.querySelectorAll("tr[data-k]").forEach(r => r.querySelector(`input[value="${ia.ans[+r.dataset.k] ? 1 : 0}"]`).checked = true); }
+    if (ia.kind === "match") { state = [...ia.ans]; draw(); }
+    if (ia.kind === "order") { state = [...ia.ans]; draw(); }
+    check();
+  }
+  actions.addEventListener("click", e => {
+    const a = e.target.closest("button")?.dataset.a;
+    if (a === "check") onGrade(check());
+    if (a === "show") { showCorrect(); checkButton.disabled = true; }
+    if (a === "reset") { state = fresh(); selected = null; draw(); checkButton.disabled = false; }
+  });
+  draw();
+  return {
+    checkButton,
+    lock() {
+      body.inert = true;
+      actions.querySelectorAll("button").forEach(button => button.disabled = true);
+    },
+  };
+}
+
+/* ---------- explanation modal ---------- */
+function fmt(t){
+  return esc(t).split("\n").map(line => {
+    line = line.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+    return line.trim().startsWith("• ") ? `<span class="bl">${line}</span>` : line;
+  }).join("<br>");
+}
+const modal = document.getElementById("modal");
+function openExp(q){
+  document.getElementById("mtitle").textContent = `Question #${q.n}`;
+  document.getElementById("mans").textContent = q.ans ? `Answer: ${q.ans}` : "";
+  document.getElementById("men").innerHTML = fmt(q.exp.en);
+  document.getElementById("mar").innerHTML = fmt(q.exp.ar);
+  modal.classList.add("open");
+  modal.querySelector(".mbody").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+}
+function closeExp(){ modal.classList.remove("open"); document.body.style.overflow = ""; }
+document.getElementById("mclose").onclick = closeExp;
+modal.addEventListener("click", e => { if (e.target === modal) closeExp(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeExp(); });
+
+function readLocal(key){
+  try { return JSON.parse(localStorage.getItem(key)); }
+  catch { return null; }
+}
+const freshStudy = (settings = {scope: "all", seed: 0}) => ({
+  status: {}, queue: [], step: 0, current: null, settings, t: 0,
+});
+const useLegacy = !canSync || document.documentElement.dataset.practiceLegacy === "1";
+const legacyStars = useLegacy ? readLocal("pl300-stars") : null;
+const stored = readLocal(STATE_KEY) ?? (useLegacy ? readLocal("pl300-practice-state") : null);
+let state = stored?.v === 1 ? stored : {
+  v: 1, q: {}, study: freshStudy(),
+  stars: Array.isArray(legacyStars) ? legacyStars : [],
+  starChanges: {}, daily: {}, updated: 0,
+};
+let stars = new Set(state.stars);
+let localSaved = true;
+const endpoint = "/api/practice-state";
+async function stateRequest(options){
+  const res = await fetch(endpoint, {...options, headers: {...options.headers, "X-Practice-User": account}});
+  if (res.status === 401 || res.status === 412) location.reload();
+  return res;
+}
+let revision = 0, syncReady = false, syncing = false, pending = false, timer;
+const dailySource = Math.random().toString(36).slice(2);
+
+function persist(){
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    localSaved = true;
+  } catch { localSaved = false; }
+}
+
+function showSync(text){
+  $("sync").textContent = text;
+}
+function localOnly(){
+  showSync(localSaved ? "💾 محفوظ على الجهاز بس" : "الحفظ على الجهاز مش متاح");
+}
+function scheduleSync(){
+  clearTimeout(timer);
+  if (!canSync) { localOnly(); return; }
+  if (!syncReady) {
+    localOnly();
+    timer = setTimeout(connectSync, 1500);
+    return;
+  }
+  showSync("⏳ بيحفظ…");
+  timer = setTimeout(pushState, 1500);
+}
+function save(studyChanged = false){
+  state.updated = Math.max(Date.now(), state.updated + 1);
+  if (studyChanged) state.study.t = state.updated;
+  persist();
+  pending = true;
+  scheduleSync();
+}
+
+// Local and server snapshots may each hold edits the other hasn't seen.
+// Per-question and per-star edits merge independently; the study queue is one snapshot.
+function mergeState(base, incoming){
+  if (incoming?.v !== 1) return base;
+  const q = {...base.q};
+  for (const [n, result] of Object.entries(incoming.q)) {
+    if (!q[n] || result.t > q[n].t) q[n] = result;
+  }
+  const starChanges = {...base.starChanges};
+  for (const [n, change] of Object.entries(incoming.starChanges ?? {})) {
+    if (!starChanges[n] || change.t > starChanges[n].t) starChanges[n] = change;
+  }
+  const combinedStars = new Set([...base.stars, ...incoming.stars]);
+  for (const [n, change] of Object.entries(starChanges)) {
+    if (change.on) combinedStars.add(+n); else combinedStars.delete(+n);
+  }
+  const daily = {};
+  const dates = [...new Set([...Object.keys(base.daily), ...Object.keys(incoming.daily ?? {})])].sort().slice(-2);
+  for (const date of dates) {
+    daily[date] = {...base.daily[date]};
+    for (const [source, counts] of Object.entries(incoming.daily?.[date] ?? {})) {
+      const previous = daily[date][source];
+      if (!previous || counts.c + counts.w > previous.c + previous.w) daily[date][source] = counts;
+    }
+  }
+  return {
+    v: 1, q, study: incoming.study.t > base.study.t ? incoming.study : base.study,
+    stars: [...combinedStars].sort((a, b) => a - b), starChanges, daily,
+    updated: Math.max(base.updated, incoming.updated),
+  };
+}
+
+async function pullState(){
+  const response = await stateRequest({signal: AbortSignal.timeout(5000)});
+  if (!response.ok) throw Error("Practice state unavailable");
+  const remote = await response.json();
+  revision = remote.updated_at ?? 0;
+  const previous = state;
+  state = mergeState(state, remote.data);
+  if (remote.data?.v === 1) {
+    pending = JSON.stringify(mergeState(remote.data, state)) !== JSON.stringify(remote.data);
+  } else {
+    pending = !!(state.updated || state.stars.length);
+  }
+  stars = new Set(state.stars);
+  persist();
+  refreshResults();
+  if (studying && previous.study !== state.study) renderStudy();
+}
+
+async function connectSync(){
+  if (!canSync || syncing) return;
+  clearTimeout(timer);
+  syncing = true;
+  showSync("⏳ بيحفظ…");
+  try {
+    await pullState();
+    syncReady = true;
+    if (pending) scheduleSync(); else showSync("☁️ محفوظ");
+  } catch {
+    syncReady = false;
+    localOnly();
+  } finally { syncing = false; }
+}
+
+async function pushState(){
+  if (!syncReady || syncing || !pending) return;
+  syncing = true;
+  const snapshot = state.updated;
+  try {
+    const response = await stateRequest({
+      method: "POST",
+      headers: {"Content-Type": "application/json", "If-Match": String(revision)},
+      body: JSON.stringify({data: state}),
+      keepalive: document.hidden,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status === 409) {
+      await pullState();
+    } else {
+      if (!response.ok) throw Error("Practice state unavailable");
+      revision = (await response.json()).updated_at;
+      pending = state.updated !== snapshot;
+    }
+    if (pending) scheduleSync(); else showSync("☁️ محفوظ");
+  } catch {
+    syncReady = false;
+    localOnly();
+  } finally { syncing = false; }
+}
+
+function dateKey(){
+  const day = new Date();
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+}
+
+function record(q, correct, pick){
+  const old = state.q[q.n];
+  const t = Math.max(Date.now(), state.updated + 1);
+  state.q[q.n] = {
+    r: Number(correct), ...(pick == null ? {} : {pick}), t,
+    c: (old?.c ?? 0) + Number(correct), w: (old?.w ?? 0) + Number(!correct),
+  };
+  const day = dateKey();
+  const counts = (state.daily[day] ??= {})[dailySource] ??= {c: 0, w: 0};
+  counts[correct ? "c" : "w"]++;
+  for (const date of Object.keys(state.daily).sort().slice(0, -2)) delete state.daily[date];
+}
+
+function card(q, inStudy = false, resumed = null){
+  const el = document.createElement("article");
+  el.className = "q";
+  el.id = (inStudy ? "study-q" : "q") + q.n;
+  if (inStudy) el.tabIndex = -1;
+  const choices = q.choices.length ? `
+    ${q.ans.length > 1 ? `<div class="pick-hint" dir="rtl">اختار ${q.ans.length} إجابات</div>` : ""}
+    <ul class="choices">${q.choices.map(c => {
+      const label = `${el.id}-choice-${c.l}`;
+      return `<li class="choice-row ${c.ok ? "ok" : ""}"><span class="l" id="${label}">${c.l}.</span>
+        <div id="${label}-text">${c.h}</div>
+        <button class="choice" data-letter="${c.l}" aria-labelledby="${label} ${label}-text" aria-pressed="false"></button></li>`;
+    }).join("")}</ul>` : "";
+  const total = q.votes.reduce((a, v) => a + v.votes, 0);
+  const votes = q.votes.length ? `<div class="votes">تصويت الناس (${total} صوت):${q.votes
+      .sort((a, b) => b.percent - a.percent)
+      .map((v, i) => `<div class="vrow"><span>${esc(v.answer)}</span><div class="vtrack"><div class="vbar ${i === 0 ? "win" : ""}" style="width:${v.percent}%"></div></div><b>${v.percent}%</b></div>`).join("")}</div>` : "";
+  let warn = q.disagree && q.review?.status !== "ok" ? `<div class="note">⚠️ انتبه: الإجابة <b>${q.ans}</b>، لكن أغلب الناس صوّتوا لـ <b>${q.community}</b>.</div>` : "";
+  if (q.review?.status === "corrected") {
+    const was = q.review.site ? `الموقع كان كاتب <b>${q.review.site}</b>.` : `إجابة الموقع الأصلية في الصورة تحت.`;
+    warn += `<div class="note fix">✏️ <b>صحّحنا إجابة الموقع</b> بعد مراجعة Claude وCodex: ${was}<br>${esc(q.review.note)}</div>`;
+  } else if (q.review?.status === "disputed") {
+    warn += `<div class="note">🤔 <b>محل خلاف</b> (سبنا إجابة الموقع): ${esc(q.review.note)}</div>`;
+  } else if (q.review?.status === "ok") {
+    warn += `<div class="note fix">✅ ${esc(q.review.note)}</div>`;
+  }
+  el.innerHTML = `
+    <div class="qh">
+      <div class="qh-meta">
+      <span class="qn">Question #${q.n}</span>
+      <span class="tag t-${q.type}">${TYPE_LABEL[q.type]}</span>
+      ${q.case ? `<span class="tag">Case study</span>` : ""}
+      <span class="tag">${esc(q.topic)}</span>
+      ${q.disagree && q.review?.status !== "ok" ? `<span class="tag warn">تصويت مختلف</span>` : ""}
+      ${q.ia ? `<span class="tag t-ia">تفاعلي</span>` : ""}
+      ${q.review?.status === "corrected" ? `<span class="tag t-fix">✏️ اتصحّحت</span>` : ""}
+      ${q.review?.status === "disputed" ? `<span class="tag warn">محل خلاف</span>` : ""}
+      <span class="tag result" hidden></span>
+      </div>
+      <button class="star ${stars.has(q.n) ? "on" : ""}" title="علّم السؤال">★</button>
+    </div>
+    <div class="qb">
+      ${q.case ? `<details class="case"><summary>نص دراسة الحالة (اضغط للفتح)</summary><div>${q.case}</div></details>` : ""}
+      <div>${q.body}</div>
+      ${choices}
+      <div class="ans">
+        <div class="lbl">الإجابة الصحيحة:</div>
+        ${q.ans ? `<div class="letters">${q.ans}</div>`
+          : q.ia ? `${answerSummary(q.ia)}<details class="orig"><summary>عرض صورة الإجابة الأصلية</summary>${q.ansImg}</details>`
+          : q.ansImg}
+        ${votes}${warn}
+      </div>
+    </div>
+    <div class="qf">
+      ${q.choices.length ? `<button class="primary mcq-check">Check</button>` : ""}
+      ${inStudy && q.ia ? `<button class="primary study-ia-check">Check</button>` : ""}
+      <button class="reveal" ${inStudy ? "hidden" : ""}>Hide answer</button>
+      ${q.exp ? `<button class="exp-btn" ${inStudy ? "hidden" : ""}>💡 Explain</button>` : ""}
+      ${inStudy ? `<button class="primary next" hidden>Next →</button>` : ""}
+      <span class="feedback" aria-live="polite"></span>
+    </div>`;
+  const choiceButtons = [...el.querySelectorAll(".choice")];
+  const checkButton = el.querySelector(".mcq-check");
+  const mobileIACheck = el.querySelector(".study-ia-check");
+  const reveal = el.querySelector(".reveal");
+  const expButton = el.querySelector(".exp-btn");
+  const nextButton = el.querySelector(".next");
+  const feedback = el.querySelector(".feedback");
+  let picks = new Set(), draft = false, locked = false, iaControls;
+
+  function setReveal(shown){
+    el.classList.toggle("show", shown);
+    reveal.textContent = shown ? "Hide answer" : "Show answer";
+  }
+  function paintPicks(mark){
+    for (const button of choiceButtons) {
+      const selected = picks.has(button.dataset.letter);
+      button.setAttribute("aria-pressed", String(selected));
+      const row = button.closest(".choice-row");
+      row.classList.toggle("picked", selected);
+      row.classList.toggle("wrong", mark && selected && !row.classList.contains("ok"));
+    }
+  }
+  function choose(letter){
+    if (locked) return;
+    if (q.ans.length === 1) picks = new Set([letter]);
+    else if (picks.has(letter)) picks.delete(letter);
+    else picks.add(letter);
+    draft = true;
+    feedback.textContent = "";
+    paintPicks(false);
+  }
+  function feedbackFor(correct){
+    feedback.className = `feedback ${correct ? "ok" : "wrong"}`;
+    feedback.textContent = correct ? "✅ صح" : "❌ غلط";
+  }
+  function finishStudy(correct){
+    locked = true;
+    choiceButtons.forEach(button => button.disabled = true);
+    if (checkButton) checkButton.hidden = true;
+    if (mobileIACheck) mobileIACheck.hidden = true;
+    iaControls?.lock();
+    if (expButton) expButton.hidden = false;
+    nextButton.hidden = false;
+    feedbackFor(correct);
+  }
+  function grade(correct, pick){
+    if (locked) return;
+    record(q, correct, pick);
+    draft = false;
+    setReveal(true);
+    if (pick != null) { paintPicks(true); feedbackFor(correct); }
+    if (inStudy) {
+      gradeStudy(q.n, correct, pick);
+      finishStudy(correct);
+      nextButton.focus({preventScroll: true});
+    }
+    save(inStudy);
+    refreshResults();
+  }
+
+  for (const button of choiceButtons) button.onclick = () => choose(button.dataset.letter);
+  if (checkButton) checkButton.onclick = () => {
+    if (picks.size !== q.ans.length) {
+      feedback.className = "feedback";
+      feedback.textContent = q.ans.length === 1 ? "اختار إجابة الأول." : `اختار ${q.ans.length} إجابات الأول.`;
+      return;
+    }
+    const pick = [...picks].sort().join("");
+    grade(pick === [...q.ans].sort().join(""), pick);
+  };
+  if (q.exp) {
+    expButton.onclick = () => openExp(q);
+    if (!inStudy) {
+      const qn = el.querySelector(".qn");
+      qn.classList.add("clickable"); qn.title = "اعرض الشرح"; qn.onclick = () => openExp(q);
+    }
+  }
+  reveal.onclick = () => setReveal(!el.classList.contains("show"));
+  if (q.ia) {
+    const slot = el.querySelector(".ia-slot");
+    if (slot && resumed?.r === undefined) iaControls = buildIA(slot, q.ia, grade, inStudy);
+    else if (slot) slot.remove();
+    if (mobileIACheck) mobileIACheck.onclick = () => iaControls?.checkButton.click();
+  }
+  const badge = el.querySelector(".result");
+  const star = el.querySelector(".star");
+  function restore(){
+    const last = state.q[q.n];
+    badge.hidden = !last || (inStudy && !locked);
+    if (last) {
+      badge.textContent = last.r ? "✅" : "❌";
+      badge.title = last.r ? "آخر إجابة صح" : "آخر إجابة غلط";
+      badge.classList.toggle("ok", !!last.r);
+      badge.classList.toggle("warn", !last.r);
+    }
+    star.classList.toggle("on", stars.has(q.n));
+    star.setAttribute("aria-pressed", String(stars.has(q.n)));
+    if (!inStudy && !draft) {
+      picks = new Set(last?.pick ?? "");
+      paintPicks(true);
+    }
+  }
+  star.onclick = () => {
+    const on = !stars.has(q.n);
+    if (on) stars.add(q.n); else stars.delete(q.n);
+    state.stars = [...stars].sort((a, b) => a - b);
+    state.starChanges[q.n] = {on, t: Math.max(Date.now(), state.updated + 1)};
+    save();
+    refreshResults();
+  };
+  setReveal(inStudy ? resumed?.r !== undefined : showAll);
+  if (resumed?.r !== undefined) {
+    picks = new Set(resumed.pick ?? "");
+    paintPicks(true);
+    finishStudy(!!resumed.r);
+  }
+  if (nextButton) nextButton.onclick = advanceStudy;
+  restore();
+  return {
+    el, restore, setReveal,
+    pickKey(key) {
+      const index = /^[1-5]$/.test(key) ? +key - 1 : -1;
+      const button = index >= 0 ? choiceButtons[index] : choiceButtons.find(b => b.dataset.letter === key.toUpperCase());
+      if (button && !locked) { button.click(); return true; }
+      return false;
+    },
+    primaryAction() { (locked ? nextButton : checkButton ?? iaControls?.checkButton)?.click(); },
+    get graded() { return locked; },
+  };
+}
+
+const cards = Q.map(q => { const c = card(q); list.appendChild(c.el); return c; });
+const empty = document.createElement("div");
+empty.className = "empty"; empty.textContent = "مفيش أسئلة مطابقة.";
+list.appendChild(empty);
+
+function filter(){
+  const term = document.getElementById("search").value.trim().toLowerCase();
+  const type = document.getElementById("type").value;
+  let shown = 0;
+  Q.forEach((q, i) => {
+    let ok = !term || q.text.includes(term) || String(q.n) === term;
+    if (ok && type) {
+      ok = type === "case" ? !!q.case
+         : type === "star" ? stars.has(q.n)
+         : type === "wrong" ? state.q[q.n]?.r === 0
+         : type === "unanswered" ? !state.q[q.n]
+         : type === "warn" ? q.disagree
+         : type === "fixed" ? q.review?.status === "corrected"
+         : type === "disputed" ? q.review?.status === "disputed"
+         : q.type === type;
+    }
+    cards[i].el.hidden = !ok;
+    if (ok) shown++;
+  });
+  empty.style.display = shown ? "none" : "";
+  const results = Object.values(state.q);
+  const correct = results.filter(result => result.r === 1).length;
+  $("count").textContent = `حلّيت ${results.length} من ${TOTAL} · صح ${correct} · غلط ${results.length - correct} | ظاهر ${shown} سؤال`;
+}
+document.getElementById("search").addEventListener("input", filter);
+document.getElementById("type").addEventListener("change", filter);
+
+document.getElementById("toggle").onclick = e => {
+  showAll = !showAll;
+  cards.forEach(c => c.setReveal(showAll));
+  e.target.textContent = showAll ? "Hide all answers" : "Show all answers";
+};
+
+document.getElementById("jump").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const el = document.getElementById("q" + e.target.value);
+  if (!el) return;
+  if (el.hidden) {
+    document.getElementById("search").value = ""; document.getElementById("type").value = ""; filter();
+  }
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+});
+document.getElementById("top").onclick = () => scrollTo({top: 0, behavior: "smooth"});
+
+const scopeSelect = $("scope");
+const shuffle = $("shuffle");
+const phone = matchMedia("(max-width:639px)");
+const header = document.querySelector("header");
+const mobileSettings = $("mobile-settings");
+const listControls = $("list-controls");
+const studyControls = $("study-controls");
+const studySettings = $("study-settings");
+const today = $("today");
+const count = $("count");
+
+function positionSettings(){
+  if (phone.matches) {
+    mobileSettings.append(listControls, studySettings, today);
+    mobileSettings.after(count);
+  } else {
+    header.insertBefore(listControls, studyControls);
+    studyControls.before(count);
+    studyControls.prepend(studySettings);
+    studyControls.querySelector(".study-progress").append(today);
+  }
+}
+positionSettings();
+phone.addEventListener("change", positionSettings);
+
+for (const topic of new Set(Q.map(q => q.topic).filter(Boolean))) {
+  scopeSelect.add(new Option(`موضوع ${topic}`, `topic:${topic}`));
+}
+let activeCard;
+
+function inScope(q){
+  const {scope, wrong} = state.study.settings;
+  if (scope === "star") return stars.has(q.n);
+  if (scope === "wrong") return wrong.includes(q.n);
+  if (scope.startsWith("topic:")) return q.topic === scope.slice(6);
+  return true;
+}
+
+function shuffleRank(n, seed){
+  const mixed = Math.imul(n ^ seed, 0x45d9f3b);
+  return Math.imul(mixed ^ (mixed >>> 16), 0x45d9f3b) >>> 0;
+}
+
+// A missing status is new, zero is mastered, and a positive number is the
+// correct streak still needed. Each grade advances the step. Learning items
+// become due after 3 other grades on a miss or 6 on the first correct retry.
+// Prefer due items, then new ones; if the scope runs out, use the earliest
+// pending item so a small scope can finish without inventing empty turns.
+function nextQuestion(){
+  const {queue, status, step, settings} = state.study;
+  const waiting = queue.filter(item => byNumber.has(item.n) && inScope(byNumber.get(item.n)));
+  const due = waiting.find(item => item.due <= step);
+  if (due) return due.n;
+  const fresh = Q.filter(q => status[q.n] === undefined && inScope(q));
+  if (settings.seed) fresh.sort((a, b) => shuffleRank(a.n, settings.seed) - shuffleRank(b.n, settings.seed) || a.n - b.n);
+  return fresh[0]?.n ?? waiting[0]?.n ?? null;
+}
+
+function gradeStudy(n, correct, pick){
+  const study = state.study;
+  const need = correct ? Math.max(0, (study.status[n] ?? 1) - 1) : 2;
+  study.status[n] = need;
+  study.step++;
+  study.queue = study.queue.filter(item => item.n !== n);
+  if (need) {
+    study.queue.push({n, due: study.step + (correct ? 6 : 3)});
+    study.queue.sort((a, b) => a.due - b.due || a.n - b.n);
+  }
+  study.current = {n, r: Number(correct), ...(pick == null ? {} : {pick})};
+}
+
+function progress(){
+  const statuses = Object.values(state.study.status);
+  const mastered = statuses.filter(need => need === 0).length;
+  $("mastery").value = mastered;
+  $("progress-text").textContent = `اتعلّمت ${mastered} من ${TOTAL} · بتتعلّم ${statuses.length - mastered} · فاضل ${TOTAL - mastered}`;
+  const counts = Object.values(state.daily[dateKey()] ?? {});
+  const correct = counts.reduce((sum, day) => sum + day.c, 0);
+  const answered = counts.reduce((sum, day) => sum + day.c + day.w, 0);
+  $("today").textContent = `النهارده جاوبت ${answered} · نسبة الصح ${answered ? Math.round(correct / answered * 100) + "%" : "—"}`;
+}
+
+function refreshResults(){
+  cards.forEach(c => c.restore());
+  activeCard?.restore();
+  filter();
+  progress();
+}
+
+function renderStudy(){
+  const study = state.study;
+  scopeSelect.value = study.settings.scope;
+  shuffle.checked = !!study.settings.seed;
+  activeCard = null;
+  const current = byNumber.has(study.current?.n) ? study.current : {n: nextQuestion()};
+  const q = byNumber.get(current.n);
+  if (q) {
+    activeCard = card(q, true, current);
+    studyView.replaceChildren(activeCard.el);
+  } else {
+    const message = document.createElement("div");
+    message.className = "q empty";
+    message.innerHTML = `<p>خلصت الأسئلة في النطاق ده.</p><button>Start over</button>`;
+    message.querySelector("button").onclick = () => {
+      if (!confirm("تمسح تقدّم المذاكرة لكل الأسئلة وتبدأ من الأول؟")) return;
+      state.study = freshStudy(study.settings);
+      renderStudy();
+      save(true);
+    };
+    studyView.replaceChildren(message);
+  }
+  progress();
+}
+
+function advanceStudy(){
+  state.study.current = null;
+  renderStudy();
+  save(true);
+  activeCard?.el.focus({preventScroll: true});
+  const cardTop = studyView.firstElementChild.getBoundingClientRect().top + scrollY;
+  const offset = header.getBoundingClientRect().bottom + 8;
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+  scrollTo({top: Math.max(0, cardTop - offset), behavior});
+}
+
+function changeStudySettings(){
+  const scope = scopeSelect.value;
+  const previous = state.study.settings;
+  state.study.settings = {
+    scope,
+    seed: shuffle.checked ? previous.seed || (Date.now() >>> 0) || 1 : 0,
+    ...(scope === "wrong" ? {wrong: previous.wrong ?? Q.filter(q => state.q[q.n]?.r === 0).map(q => q.n)} : {}),
+  };
+  advanceStudy();
+}
+scopeSelect.onchange = changeStudySettings;
+shuffle.onchange = changeStudySettings;
+
+function setMode(inStudy){
+  studying = inStudy;
+  list.hidden = listControls.hidden = count.hidden = $("top").hidden = studying;
+  studyView.hidden = studyControls.hidden = studySettings.hidden = today.hidden = !studying;
+  mobileSettings.open = false;
+  $("all-mode").setAttribute("aria-pressed", String(!studying));
+  $("study-mode").setAttribute("aria-pressed", String(studying));
+  if (studying) renderStudy();
+}
+
+function switchMode(inStudy){
+  if (studying === inStudy) return;
+  try { history.replaceState(null, "", inStudy ? "#study" : location.pathname + location.search); }
+  catch { /* The active view still works when a local browser blocks history changes. */ }
+  setMode(inStudy);
+  scrollTo(0, 0);
+  if (inStudy) activeCard?.el.focus({preventScroll: true});
+}
+$("all-mode").onclick = () => switchMode(false);
+$("study-mode").onclick = () => switchMode(true);
+
+document.addEventListener("keydown", e => {
+  if (!studying || !activeCard || e.repeat || e.altKey || e.ctrlKey || e.metaKey || modal.classList.contains("open")) return;
+  if (e.target.closest("input,select,textarea,[contenteditable],summary")) return;
+  if ((e.key === "Enter" && !e.target.closest("button:not(.choice)")) ||
+      (e.key === "ArrowRight" && activeCard.graded)) {
+    e.preventDefault();
+    activeCard.primaryAction();
+  } else if (/^[1-5a-e]$/i.test(e.key) && activeCard.pickKey(e.key)) {
+    e.preventDefault();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && pending) pushState();
+  if (!document.hidden) { progress(); connectSync(); }
+});
+window.addEventListener("online", connectSync);
+window.addEventListener("pageshow", e => { if (canSync && e.persisted) location.reload(); });
+
+persist();
+refreshResults();
+if (location.hash === "#study") setMode(true);
+if (canSync) connectSync(); else localOnly();
+</script>
+</body>
+</html>
